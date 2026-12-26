@@ -42,7 +42,7 @@ h3{display:flex;align-items:center;gap:12px;font-size:20px;color:#432617;margin:
 </style></head><body><main>
 <form id="login"><h1>بيت الأصحاب 🐾</h1><p>اكتب الإيميل وكلمة السر صح علشان الزرار يثبت</p>
 <input id="mail" type="email" placeholder="الإيميل" autocomplete="email" required><input id="pass" type="password" placeholder="كلمة السر (6 على الأقل)" minlength="6" required>
-<button id="go">دخول 🐾</button><p id="note"></p></form>
+<button id="go">دخول 🐾</button><p id="note" aria-live="polite"></p><button type="button" id="signup">حساب جديد</button><button type="button" id="forgot">نسيت كلمة السر؟</button></form>
 <section id="pick" hidden><h2>اختار صاحبك</h2><div class="g" id="zoo"></div><input id="name" maxlength="20" placeholder="هتسميه إيه؟"><button id="start">يلا بينا</button></section>
 <section id="app" hidden><header id="hero"><div id="top"><span id="head"></span><button type="button" id="topbell" aria-label="التذكيرات">🔔</button></div><img src="icon-192.png" alt="" onerror="this.outerHTML='<div class=logo>🐾</div>'"><h1>بيت الأصحاب</h1><p>صاحبك اللي بيذاكر معاك</p></header>
 <div id="bar"><button type="button" id="back" aria-label="رجوع">→</button><h2 id="title"></h2></div><div id="home"></div><div id="rooms"></div><div id="stage"><div id="bg"></div><div id="pet"></div><div id="note2"></div></div><p id="say" aria-live="polite"></p>
@@ -116,11 +116,17 @@ const load=src=>new Promise((r,j)=>{const s=el("script","");s.src=src;s.onload=r
 $("login").onsubmit=async e=>{e.preventDefault();const m=$("mail").value.trim().toLowerCase(),p=$("pass").value;
 if(!FIREBASE){key="beit:"+m;return open_()}
 if(!navigator.onLine){const u=localStorage.getItem("u:"+m);if(u){key="beit:"+u;return open_()}}
-try{for(const n of["app","auth","firestore"])await load(`https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-${n}-compat.js`);
-if(!firebase.apps.length)firebase.initializeApp(FIREBASE);const a=firebase.auth();
-const c=await a.signInWithEmailAndPassword(m,p).catch(()=>a.createUserWithEmailAndPassword(m,p));uid=c.user.uid;key="beit:"+uid;db=firebase.firestore();localStorage.setItem("u:"+m,uid);open_();
-const d=(await db.doc("users/"+uid).get()).data();if(d&&d.t>S.t){S=d;enter()}else push()}catch(err){console.error(err);$("note").textContent="الدخول ما نفعش، راجع البيانات والنت"}};
+try{const a=await fire();
+const c=await a[isNew?"createUserWithEmailAndPassword":"signInWithEmailAndPassword"](m,p);uid=c.user.uid;key="beit:"+uid;db=firebase.firestore();localStorage.setItem("u:"+m,uid);open_();
+const d=(await db.doc("users/"+uid).get()).data();if(d&&d.t>S.t){S=d;enter()}else push()}catch(err){console.error(err);$("note").textContent=err.code=="auth/email-already-in-use"?"الإيميل ده ليه حساب، ادخل بيه أو دوس نسيت كلمة السر":isNew?"معرفناش نعمل الحساب، راجع البيانات والنت":"الإيميل أو كلمة السر غلط، أو النت فاصل"}};
 if(!FIREBASE)$("note").textContent="دخول تجريبي: الحساب الحقيقي يشتغل بعد ربط فايربيز";
+let isNew=false;
+async function fire(){if(!window.firebase?.firestore)for(const n of["app","auth","firestore"])await load(`https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-${n}-compat.js`);
+if(!firebase.apps.length)firebase.initializeApp(FIREBASE);return firebase.auth()}
+$("signup").onclick=()=>{isNew=!isNew;$("go").textContent=isNew?"اعمل الحساب 🐾":"دخول 🐾";$("signup").textContent=isNew?"عندي حساب بالفعل":"حساب جديد";$("pass").autocomplete=isNew?"new-password":"current-password";$("note").textContent=""};
+$("forgot").onclick=async()=>{const m=$("mail").value.trim();if(!m||!$("mail").checkValidity())return $("note").textContent="اكتب إيميلك الأول وبعدين دوس تاني";
+if(!FIREBASE)return $("note").textContent="استرجاع كلمة السر بيشتغل في النسخة المربوطة بفايربيز";
+try{const a=await fire();a.languageCode="ar";await a.sendPasswordResetEmail(m);$("note").textContent="لو الإيميل مسجل هتوصلك رسالة، بص كمان في Spam"}catch(e){console.error(e);$("note").textContent="الرسالة ما اتبعتتش، راجع النت وجرّب تاني"}};
 let chosen="";for(const k in ZOO){const b=el("button",k+" "+ZOO[k]);b.type="button";b.onclick=()=>{chosen=k;[...$("zoo").children].forEach(x=>x.className=x==b?"on":"")};$("zoo").append(b)}
 $("start").onclick=()=>{const n=$("name").value.trim();if(!chosen||!n)return;S.pet=chosen;S.name=n;S.mem.unshift("💛 أول يوم لينا مع "+n);save();enter()};
 const NAV={"البيت":"M3 11l9-8 9 8v10H3zM9 21v-6h6v6","اللبس":"M8 3l-6 4 3 5 2-1v10h10V11l2 1 3-5-6-4a4 4 0 0 1-8 0z","المذاكرة":"M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zv14","اللعب":"M7 8h10a5 5 0 0 1 4 8c-2 4-4 0-6 0H9c-2 0-4 4-6 0a5 5 0 0 1 4-8zM8 11v3M6.5 12.5h3M16 12h.1","ذكرياتي":"M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12z","الشات":"M4 5h16v12H9l-5 4z"};
