@@ -60,17 +60,17 @@ const FIREBASE={apiKey:"AIzaSyC8CGyLy9LCqX5uQiU5HQzd6Tp-638TVMw",authDomain:"mis
 const $=i=>document.getElementById(i),el=(t,x,c)=>{const e=document.createElement(t);e.textContent=x;if(c)e.className=c;return e};
 const ZOO={"🐱":"قط","🐶":"كلب","🐰":"أرنب","🐼":"باندا","🐻":"دب","🦁":"أسد","🐧":"بطريق","🦊":"تعلب","🐹":"هامستر","🦌":"غزال"};
 const LOOK={"🐱":["#f6a94f","#fff0da","p"],"🐶":["#c28a58","#f7e3c8","f"],"🐰":["#eceaf6","#ffd6e2","l"],"🐼":["#ffffff","#f1f1f5","r"],"🐻":["#9a6744","#e3bd96","r"],"🦁":["#f2b443","#ffe8b5","r"],"🐧":["#34405c","#ffffff","n"],"🦊":["#ef6a2c","#fff2e4","p"],"🐹":["#edbd7c","#fff6e8","r"],"🦌":["#c2804a","#f8e2c2","l"]};
-const top=c=>`<path d="M62 158Q100 140 138 158L166 196L148 208L140 192L142 232Q100 248 58 232L60 192L52 208L34 196Z" fill="${c}"/>`;
+const torso=c=>`<path d="M62 158Q100 140 138 158L166 196L148 208L140 192L142 232Q100 248 58 232L60 192L52 208L34 196Z" fill="${c}"/>`;
 const ITEMS=[["برنيطة",20,1,"head",'<ellipse cx="100" cy="42" rx="52" ry="9" fill="#26213f"/><rect x="72" y="0" width="56" height="42" rx="8" fill="#26213f"/><rect x="72" y="28" width="56" height="9" fill="#a67c5b"/>'],
 ["كاب",15,1,"head",'<path d="M56 50Q58 14 100 14T144 50Z" fill="#3a7bff"/><path d="M110 46Q160 40 170 56Q140 58 110 52Z" fill="#2257c9"/>'],
 ["نضارة",25,1,"face",'<g fill="#7fd4ff55" stroke="#3a2a1e" stroke-width="5"><circle cx="76" cy="94" r="19"/><circle cx="124" cy="94" r="19"/><path d="M95 92h10"/></g>'],
 ["ببيونة",20,2,"neck",'<path d="M100 156L74 142V172ZM100 156L126 142V172Z" fill="#ff4f86"/><circle cx="100" cy="156" r="8" fill="#c92b63"/>'],
 ["كوفية",30,2,"neck",'<path d="M58 142Q100 170 142 142L146 160Q100 188 54 160Z" fill="#18b7a5"/><rect x="114" y="164" width="20" height="48" rx="6" fill="#129486"/>'],
 ["تاج",60,3,"head",'<path d="M66 48L60 8L84 28L100 0L116 28L140 8L134 48Z" fill="#ffc933" stroke="#e59b00" stroke-width="3"/>'],
-["هودي",40,1,"body",top("#6f4e37")+'<path d="M80 202h40l8 22H72Z" fill="#5a3f2d"/><path d="M90 156v26M110 156v26" stroke="#fff" stroke-width="3"/>'],
-["تيشيرت كورة",35,2,"body",top("#e8344e")+'<text x="100" y="212" font-size="34" font-weight="800" text-anchor="middle" fill="#fff">10</text>'],
+["هودي",40,1,"body",torso("#6f4e37")+'<path d="M80 202h40l8 22H72Z" fill="#5a3f2d"/><path d="M90 156v26M110 156v26" stroke="#fff" stroke-width="3"/>'],
+["تيشيرت كورة",35,2,"body",torso("#e8344e")+'<text x="100" y="212" font-size="34" font-weight="800" text-anchor="middle" fill="#fff">10</text>'],
 ["فستان",50,3,"body",'<path d="M68 156Q100 142 132 156L162 236Q100 256 38 236Z" fill="#ff7fb6"/><path d="M70 186h60" stroke="#fff" stroke-width="7"/>'],
-["بدلة ملكية (مدفوعة)",0,1,"body",top("#1d2b64")+'<path d="M100 152v86" stroke="#ffc933" stroke-width="7"/><path d="M62 160L138 222" stroke="#e8344e" stroke-width="11"/>']];
+["بدلة ملكية (مدفوعة)",0,1,"body",torso("#1d2b64")+'<path d="M100 152v86" stroke="#ffc933" stroke-width="7"/><path d="M62 160L138 222" stroke="#e8344e" stroke-width="11"/>']];
 function petSVG(k,on){const [c,l,e]=LOOK[k],E=(x,y,rx,ry,f,r=0)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${r} ${x} ${y})"/>`,M=f=>f(-1)+f(1),dark=k=="🐼"?"#2b2b33":c;
 const ears={p:M(d=>`<path d="M${100+d*60} 74L${100+d*55} 20L${100+d*14} 40Z" fill="${c}"/><path d="M${100+d*49} 62L${100+d*47} 34L${100+d*26} 45Z" fill="#ff9db5"/>`),f:M(d=>E(100+d*60,92,18,42,"#8a5a36",-d*18)),l:M(d=>E(100+d*28,20,15,44,c,d*10)+E(100+d*28,22,7,31,"#ff9db5",d*10)),r:M(d=>E(100+d*46,45,21,21,dark)),n:""}[e];
 const wear=slot=>on.filter(i=>ITEMS[i][3]==slot).map(i=>ITEMS[i][4]).join("");
@@ -113,12 +113,12 @@ let dodge=0;const ok=()=>$("login").checkValidity();
 $("go").onpointerenter=$("go").onpointerdown=e=>{if(!ok()){e.preventDefault();$("go").style.transform=`translate(${++dodge%2?-30:30}%,${dodge%3*40}px)`;$("note").textContent="امسكني لو تقدر 😜 (الإيميل وكلمة السر الأول)"}};
 $("login").oninput=()=>{if(ok()){$("go").style.transform="";$("note").textContent="ثبت! دوس دلوقتي ✅"}};
 const load=src=>new Promise((r,j)=>{const s=el("script","");s.src=src;s.onload=r;s.onerror=j;document.head.append(s)});
-$("login").onsubmit=async e=>{e.preventDefault();const m=$("mail").value.trim().toLowerCase(),p=$("pass").value;
+$("login").onsubmit=async e=>{e.preventDefault();$("note").textContent="ثواني…";const m=$("mail").value.trim().toLowerCase(),p=$("pass").value;
 if(!FIREBASE){key="beit:"+m;return open_()}
 if(!navigator.onLine){const u=localStorage.getItem("u:"+m);if(u){key="beit:"+u;return open_()}}
 try{const a=await fire();
 const c=await a[isNew?"createUserWithEmailAndPassword":"signInWithEmailAndPassword"](m,p);uid=c.user.uid;key="beit:"+uid;db=firebase.firestore();localStorage.setItem("u:"+m,uid);open_();
-const d=(await db.doc("users/"+uid).get()).data();if(d&&d.t>S.t){S=d;enter()}else push()}catch(err){console.error(err);$("note").textContent=err.code=="auth/email-already-in-use"?"الإيميل ده ليه حساب، ادخل بيه أو دوس نسيت كلمة السر":isNew?"معرفناش نعمل الحساب، راجع البيانات والنت":"الإيميل أو كلمة السر غلط، أو النت فاصل"}};
+const d=(await db.doc("users/"+uid).get()).data();if(d&&d.t>S.t){S=d;enter()}else push()}catch(err){console.error(err);$("note").textContent=err.code=="auth/email-already-in-use"?"الإيميل ده ليه حساب، ادخل بيه أو دوس نسيت كلمة السر":isNew?"معرفناش نعمل الحساب، راجع البيانات والنت":"الإيميل أو كلمة السر غلط، أو النت فاصل ("+(err.code||"network")+")"}};
 if(!FIREBASE)$("note").textContent="دخول تجريبي: الحساب الحقيقي يشتغل بعد ربط فايربيز";
 let isNew=false;
 async function fire(){if(!window.firebase?.firestore)for(const n of["app","auth","firestore"])await load(`https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-${n}-compat.js`);
