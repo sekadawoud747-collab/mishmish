@@ -78,6 +78,8 @@ details{margin:14px 0}summary{font-weight:800;font-size:18px;padding:12px;backgr
 #pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#pad button{margin:0;font-size:22px}
 .tickle{animation:tk .6s 2}@keyframes tk{25%{transform:rotate(-7deg) scale(1.05)}75%{transform:rotate(7deg) scale(.97)}}.munch{animation:mn .4s 4}@keyframes mn{50%{transform:translateY(10px) scale(1.04,.94)}}.sip{animation:sp 1.7s}@keyframes sp{30%,70%{transform:rotate(9deg) translateY(6px)}}
 #stage:not(.holo):not([data-sleep="1"]) #pet{left:24%!important;width:52%!important;max-width:290px}
+#flo{position:fixed;left:0;top:0;width:96px;z-index:6;pointer-events:none;transition:transform .7s cubic-bezier(.3,1.4,.5,1);filter:drop-shadow(0 0 10px #9a72e0);opacity:.92}#flo svg{width:100%;display:block;animation:br 2s ease-in-out infinite}#flo.still{pointer-events:auto;cursor:pointer}
+#log.vo .msg:not(.me){font-size:0;cursor:pointer}#log.vo .msg:not(.me)::after{content:"🔊 دوس تسمعها تاني";font-size:15px}#log{height:42vh!important}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}#go{transform:none!important}}
 </style></head><body><main>
 <form id="login"><h1>بيت الأصحاب 🐾</h1><p>اكتب الإيميل وكلمة السر صح علشان الزرار يثبت</p>
@@ -219,7 +221,7 @@ if(/بحبك|حبيبي/.test(q))return "وأنا كمان بحبك أوي";
 if(/سلام|اهلا|أهلا|هاي/.test(q))return "أهلاً أهلاً! نورت البيت";
 if(/شكر/.test(q))return "على إيه بس، إحنا صحاب";
 return pick(PERS[S.pet][2])+"… وكمل، إيه تاني؟"}
-setInterval(()=>{if(S&&S.pet&&!$("stage").hidden&&!asleep()&&!document.hidden&&document.activeElement!=$("msg"))say(pick(PERS[S.pet][2]))},25000);
+setInterval(()=>{if(S&&S.pet&&S.chatty&&!$("stage").hidden&&!asleep()&&!document.hidden&&document.activeElement!=$("msg"))say(pick(PERS[S.pet][2]))},25000);
 const today=()=>new Date().toLocaleDateString("en-CA");
 function mood(){const h=Date.now()-(S.fed||0);return S.tasks.some(t=>t.done&&t.on==today())?["🤩","فرحان بيك"]:h>6*36e5?["😋","جعان شوية"]:["😊","رايق"]}
 const BADGES=[["🌱","أول مهمة",()=>S.tasks.some(t=>t.done)],["📚","5 مهام",()=>S.tasks.filter(t=>t.done).length>=5],["⏱️","أول تركيز",()=>S.focus>0],["🔥","5 جلسات تركيز",()=>S.focus>=5],["👕","3 قطع لبس",()=>S.own.length>=3],["⭐","مستوى 3",()=>level()>=3]];
@@ -518,13 +520,13 @@ const teach=el("div","","g");teach.style.gridTemplateColumns="1fr 1fr";teach.app
 const TTS_URL=""; // رابط الـ Worker
 let ttsOn=false,ttsSrc=null,ttsCtx,ttsJob=0;const speak0=speak;
 speak=async t=>{const job=++ttsJob;try{ttsSrc?.stop()}catch(e){}window.speechSynthesis?.cancel();if(mute)return;const user=window.firebase&&firebase.apps.length&&firebase.auth().currentUser;if(!TTS_URL||!user||!navigator.onLine)return speak0(t);
-try{ttsCtx=ttsCtx||new AudioContext();await ttsCtx.resume();const r=await fetch(TTS_URL,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({text:t.replace(/\p{Extended_Pictographic}|[«»•\uFE0F]/gu,""),voice:S.azure})});if(!r.ok)throw r.status;
+try{ttsCtx=ttsCtx||new AudioContext();await ttsCtx.resume();const r=await fetch(TTS_URL,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+await user.getIdToken()},body:JSON.stringify({text:t.replace(/\p{Extended_Pictographic}|[«»•\uFE0F]/gu,""),voice:S.azure||"ar-EG-ShakirNeural"})});if(!r.ok)throw r.status;
 const buf=await ttsCtx.decodeAudioData(await r.arrayBuffer());if(job!=ttsJob||mute)return;const s=ttsSrc=ttsCtx.createBufferSource();s.buffer=buf;s.connect(ttsCtx.destination);s.onended=()=>{if(s==ttsSrc)ttsOn=false};ttsOn=true;s.start()}catch(e){console.warn("tts",e);if(job==ttsJob)speak0(t)}};
 const setting=el("div","");const az=el("select","");for(const[v,n]of[["ar-EG-SalmaNeural","سلمى (صوت ست)"],["ar-EG-ShakirNeural","شاكر (صوت راجل)"]]){const o=el("option",n);o.value=v;az.append(o)}
 az.onchange=()=>{S.azure=az.value;save()};
 const petSel=el("select","");for(const k in ZOO){const o=el("option",k+" "+ZOO[k]);o.value=k;petSel.append(o)}const rename=el("input","");rename.maxLength=20;rename.placeholder="اسم صاحبك";
 setting.append(el("h3","🐾 صاحبك"),petSel,rename,mk("احفظ",()=>{const n=rename.value.trim();if(!n)return;S.pet=petSel.value;S.name=n;save();talk("تمام! أنا دلوقتي "+n)}),el("h3","🗣️ الصوت المصري"),az,el("div",TTS_URL?"شغال بعد تسجيل الدخول":"لسه ما اتربطش، الشغال دلوقتي صوت الموبايل","card"),mk("▶️ جرّب الصوت",()=>talk("إزيك يا صاحبي؟ عامل إيه النهارده؟ يلا بينا نذاكر شوية، وبعدين نلعب.")));
-const fillSet=()=>{if(!S)return;petSel.value=S.pet;rename.value=S.name;az.value=S.azure||"ar-EG-SalmaNeural"};
+const fillSet=()=>{if(!S)return;petSel.value=S.pet;rename.value=S.name;az.value=S.azure||"ar-EG-ShakirNeural"};
 const tab3=tab;tab=n=>{tab3(n);if(n=="الإعدادات")fillSet()};queueMicrotask(()=>document.querySelector('[data-t="الإعدادات"]').prepend(setting));
 const pad=el("div","");pad.id="pad";pad.dir="ltr";for(const c of "789÷456×123-0.=+()⌫C")pad.append(mk(c,()=>{const i=$("calc");if(c=="C")i.value="";else if(c=="⌫")i.value=i.value.slice(0,-1);else if(c!="=")i.value+=c;else{try{i.value=math_(i.value)}catch(e){}}i.oninput()}));
 $("calc").inputMode="none";$("calcr").after(pad);
@@ -533,6 +535,46 @@ $("pet").onclick=()=>{const p=$("pet");if(asleep())return talk("ششش… أنا
 tray.addEventListener("click",e=>{const b=e.target.closest(".food");if(b&&eating){const drink=b.textContent.includes("🥛");setTimeout(()=>{$("pet").classList.add(drink?"sip":"munch");setTimeout(()=>$("pet").classList.remove("sip","munch"),1700)},900)}});
 let face_="";const avatar=()=>{if(!S?.pet)return;const k=S.pet+S.on;if(k==face_)return;face_=k;log.style.setProperty("--pet",`url("data:image/svg+xml,${encodeURIComponent(petSVG(S.pet,S.on).replace("<svg ",'<svg xmlns="http://www.w3.org/2000/svg" ').replace('viewBox="-5 -30 210 290"','viewBox="10 0 180 180"'))}")`)};
 const draw3=draw;draw=()=>{draw3();avatar()};const tab4=tab;tab=n=>{tab4(n);avatar()};
+const flo=el("div","");flo.id="flo";flo.setAttribute("aria-label","صاحبك");document.body.append(flo);
+let floLook="",floIdle,curPage="";
+const floTo=(x,y)=>flo.style.transform=`translate(${Math.min(innerWidth-100,Math.max(4,x))}px,${Math.min(innerHeight-200,Math.max(4,y))}px)`;
+const rest=()=>{floTo(8,innerHeight-210);floIdle=setTimeout(()=>flo.classList.add("still"),700)};
+function floShow(){if(!S?.pet){flo.hidden=true;return}flo.hidden=!!S.noFloat||curPage=="البيت"||curPage=="اللبس"||!$("login").hidden;const k=S.pet+S.on;if(k!=floLook){floLook=k;flo.innerHTML=petSVG(S.pet,S.on)}}
+function chase(e){if(flo.hidden||flo.contains(e.target))return;flo.classList.remove("still");clearTimeout(floIdle);floTo(e.clientX-120,e.clientY-130);floIdle=setTimeout(rest,1600)}
+addEventListener("pointerdown",chase,{passive:true});addEventListener("pointermove",chase,{passive:true});addEventListener("touchmove",e=>chase({target:e.target,clientX:e.touches[0].clientX,clientY:e.touches[0].clientY}),{passive:true});rest();
+flo.onclick=()=>{talk(pick(TICKLE));bubbleTip($("say").textContent);flo.firstChild?.animate([{rotate:"-15deg"},{rotate:"15deg"},{rotate:"0deg"}],{duration:500,iterations:2})};
+function bubbleTip(t){const b=el("div",t,"card");b.style.cssText="position:fixed;bottom:220px;left:10px;z-index:7;color:#3a2a1e;background:#fff;box-shadow:0 6px 18px #0003";document.body.append(b);setTimeout(()=>b.remove(),2200)}
+holo=2;
+const toggle_=(label,get,set)=>{const l=el("label"," "+label),c=el("input","");c.type="checkbox";c.style.width="auto";l.prepend(c);c.onchange=()=>{set(c.checked);save()};return[l,()=>c.checked=get()]};
+const opts=[toggle_("الهولوجرام يمشي ورا صباعي",()=>!S.noFloat,v=>S.noFloat=!v),toggle_("يبدأ الكلام من نفسه",()=>!!S.chatty,v=>S.chatty=v),toggle_("صوت بس من غير كتابة في الشات",()=>!!S.voiceOnly,v=>{S.voiceOnly=v;if(v)mute=false;log.classList.toggle("vo",v)})];
+queueMicrotask(()=>document.querySelector('[data-t="الإعدادات"]').prepend(el("h3","✨ التفاعل"),...opts.map(o=>o[0])));
+log.onclick=e=>{if(S.voiceOnly&&e.target.matches(".msg:not(.me)"))speak(e.target.textContent)};
+let quizQ=null;
+function quizMe(){tab("الشات");pickMode.value="اختبرني";if(ai||(S.adult&&FIREBASE&&navigator.onLine))return ask("ابدأ اختبرني"+(pickSub.value=="كل المواد"?"":" في "+pickSub.value));
+const c=S.cards?.length?pick(S.cards):null,a=2+Math.random()*11|0,b=2+Math.random()*11|0;quizQ=c?{q:c.q,a:c.a}:{q:`${a} × ${b} = ؟`,a:String(a*b)};answer("سؤال: "+quizQ.q)}
+const ask5=ask;ask=async t=>{if(onChat&&quizQ){const q=quizQ;quizQ=null;bubble(t,true);return answer(norm(t).trim()==norm(q.a).trim()?"صح! برافو عليك 👏":"الإجابة اللي عندي: "+q.a)}return ask5(t)};
+const quizBtn=()=>mk("🎓 اختبرني",quizMe);document.querySelector('[data-p="النهارده"]').prepend(quizBtn());$("log").before(quizBtn());
+const tab5=tab;tab=n=>{curPage=n||"";tab5(n);if(!S?.pet)return;if(!n){$("stage").hidden=true;$("rooms").hidden=true;stats.hidden=true}
+if(!S.chatty&&!["البيت","اللعب","اللبس"].includes(curPage))$("say").hidden=true;
+if(n=="الإعدادات")opts.forEach(o=>o[1]());log.classList.toggle("vo",!!S.voiceOnly);floShow()};
+const draw4=draw;draw=()=>{draw4();if(!curPage&&S?.pet){$("stage").hidden=true}floShow()};
+speak=async()=>{};window.speechSynthesis?.cancel();
+setTimeout(()=>{const page_=document.querySelector('[data-t="الإعدادات"]');$("mute").hidden=true;
+for(const x of [az,az.previousElementSibling,az.nextElementSibling,az.nextElementSibling?.nextElementSibling,vs,vs.previousElementSibling,vs.nextElementSibling,opts[2][0]])if(x)x.hidden=true;log.classList.remove("vo")});
+const tab6=tab;tab=n=>{if(S)S.voiceOnly=false;tab6(n);log.classList.remove("vo")};
+PAGES["الخصوصية"]="الخصوصية";
+const PRIVACY=["📦 بنحفظ إيه: إيميلك، واسم صاحبك، ومهامك ودروسك ودرجاتك، ويومياتك وملاحظاتك وكروتك، ومحادثة الشات لو الحفظ مفتوح.","☁️ فين: على جهازك، ولو داخل بحساب حقيقي كمان على Firebase (شركة Google). كلمة السر مبتتحفظش في التطبيق.","📱 على الجهاز بس: ملفات الكتب PDF ورسمة السبورة.","👀 مين يشوف: المطور (dawoud) يشوف الإيميلات وطلبات الشراء، ويقدر تقنياً يوصل لكل البيانات المحفوظة على Firebase ومنها اليوميات. متكتبش حاجة حساسة.","🤖 الذكاء والميكروفون: لو شغّلت الذكاء، رسالتك وجزء من جدولك بيتبعتوا لشركة الخدمة، ولو رفعت PDF للتلخيص بيتبعت جزء من نصه. الميكروفون ممكن المتصفح يبعت صوته لخدمة خارجية.","🗑️ تمسح: من الإعدادات ← حذف الحساب."];
+const priv=el("div","");priv.dataset.t="الخصوصية";priv.hidden=true;for(const t of PRIVACY)priv.append(el("div",t,"card"));$("buddy").before(priv);
+const privBox=el("details","");privBox.append(el("summary","🔒 الخصوصية"),...PRIVACY.map(t=>el("div",t,"card")));privBox.style.cssText="text-align:start;color:#3a2a1e";privBox.querySelectorAll(".card").forEach(c=>c.style.background="#fff");$("login").append(privBox);
+const zone=el("div",""),pw=el("input","");pw.type="password";pw.placeholder="كلمة السر للتأكيد";pw.autocomplete="current-password";
+const del=mk("🗑️ احذف حسابي نهائي",async()=>{if(!del.dataset.sure){del.dataset.sure=1;del.textContent="متأكد؟ كل حاجة هتتمسح. دوس تاني";return}
+const user=window.firebase&&firebase.apps.length?firebase.auth().currentUser:null;
+if(FIREBASE){if(!user||!navigator.onLine)return talk("لازم تكون فاتح النت وداخل بحسابك");if(!pw.value)return talk("اكتب كلمة السر الأول")}
+del.disabled=true;const keep=db;try{if(user){await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email,pw.value));db=null;for(const c of["users","members","orders","grants"])await keep.doc(c+"/"+user.uid).delete();await user.delete()}
+for(const b of S.books||[])await idb("readwrite",s=>s.delete(b.id)).catch(()=>{});const k=key;S=null;for(const x of[k,k+":board","p:"+uid,"pet","tasks","mishmish"])localStorage.removeItem(x);location.reload()}
+catch(e){console.error(e);db=keep;del.disabled=false;talk(/password|credential/.test(e.code||"")?"كلمة السر غلط":"الحذف ما كملش، راجع النت وقواعد فايربيز وجرّب تاني")}});
+zone.append(el("h3","🔒 الحساب والخصوصية"),mk("اقرا الخصوصية",()=>tab("الخصوصية")),pw,del);
+queueMicrotask(()=>document.querySelector('[data-t="الإعدادات"]').append(zone));
 if(window.claude)claude.use("sample").then(x=>ai=x);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
