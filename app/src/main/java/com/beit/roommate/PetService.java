@@ -1,246 +1,553 @@
 package com.beit.roommate;
-import android.app.*;
-import android.content.*;
-import android.graphics.*;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.media.AudioManager;
-import android.os.*;
-import android.view.*;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
 import java.util.ArrayList;
+import java.util.Iterator;
 
+/* loaded from: classes2.dex */
 public class PetService extends Service {
-  final Handler h = new Handler(Looper.getMainLooper());
-  final Paint paint = new Paint();
-  final ArrayList<float[]> bullets = new ArrayList<>(), holes = new ArrayList<>();
-  WindowManager wm; WindowManager.LayoutParams lp; View pet, fx;
-  int px, sw, sh, gx, gy, t, hits, lastHit, koUntil, sayUntil, shootAt, shootUntil, cool, danceUntil;
-  boolean drag, sleep, music, hot;
-  String say = ""; Bed bed; Thing desk, closet; View partner; WindowManager.LayoutParams plp;
-  boolean quiet, studying, tired; long fed; int period = -1;
-
-  @Override public IBinder onBind(Intent i) { return null; }
-  @Override public int onStartCommand(Intent i, int f, int id) { return START_STICKY; }
-
-  @Override public void onCreate() {
-    super.onCreate();
-    NotificationManager nm = getSystemService(NotificationManager.class);
-    nm.createNotificationChannel(new NotificationChannel("pet", "صاحبي", NotificationManager.IMPORTANCE_LOW));
-    startForeground(1, new Notification.Builder(this, "pet").setSmallIcon(android.R.drawable.star_on).setContentTitle("صاحبك صاحي")
-        .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
-    wm = getSystemService(WindowManager.class);
-    float[] sizes = {1.7f, 2.3f, 3f};
-    px = Math.max(3, Math.round(getResources().getDisplayMetrics().density * sizes[prefs().getInt("size", 1)]));
-    pet = new View(this) { @Override protected void onDraw(Canvas c) { drawPet(c); } };
-    lp = new WindowManager.LayoutParams(28 * px, 34 * px, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
-    lp.gravity = Gravity.TOP | Gravity.LEFT;
-    measure(); lp.y = gy = sh / 2;
-    pet.setOnTouchListener(new View.OnTouchListener() {
-      float sx, sy; int ox, oy; long down;
-      public boolean onTouch(View v, MotionEvent e) {
-        int a = e.getAction();
-        if (a == MotionEvent.ACTION_DOWN) { sx = e.getRawX(); sy = e.getRawY(); ox = lp.x; oy = lp.y; down = e.getEventTime(); drag = true; }
-        else if (a == MotionEvent.ACTION_MOVE) { lp.x = ox + (int) (e.getRawX() - sx); lp.y = oy + (int) (e.getRawY() - sy); wm.updateViewLayout(pet, lp); }
-        else {
-          drag = false; gx = lp.x; gy = lp.y;
-          if (a == MotionEvent.ACTION_UP && Math.hypot(e.getRawX() - sx, e.getRawY() - sy) < 4 * px) {
-            if (e.getEventTime() - down > 600) { sleep = !sleep; talk(sleep ? "تصبح على خير" : "صباح الفل"); }
-            else punch();
-          } else if (a == MotionEvent.ACTION_UP && Math.abs(lp.x + 14 * px - closet.lp.x - 9 * px) < 14 * px
-              && Math.abs(lp.y + 22 * px - closet.lp.y - 13 * px) < 18 * px) changeFit();
+    Bed bed;
+    int cool;
+    int danceUntil;
+    boolean drag;
+    View fx;
+    int gx;
+    int gy;
+    int hits;
+    boolean hot;
+    int koUntil;
+    int lastHit;
+    WindowManager.LayoutParams lp;
+    boolean music;
+    View pet;
+    Friend friend;
+    WindowManager.LayoutParams flp;
+    long study;
+    Extras extras;
+    long lastTouch = System.currentTimeMillis();
+    long brk;
+    int askUntil;
+    int sceneUntil;
+    int scene;
+    int hour = -1;
+    boolean sad;
+    long lastWater = System.currentTimeMillis();
+    static final String[] CHAT = {"عامل إيه النهارده؟", "احكيلي، أنا سامعك", "اشربت مية؟", "وحشتني والله", "قوم فك رجلك شوية", "أنت قدها", "ناكل إيه؟", "تيجي نرقص؟"};
+    int px;
+    int sayUntil;
+    int sh;
+    int shootAt;
+    int shootUntil;
+    boolean sleep;
+    int sw;
+    int t;
+    WindowManager wm;
+    final Handler h = new Handler(Looper.getMainLooper());
+    final Paint paint = new Paint();
+    final ArrayList<float[]> bullets = new ArrayList<>();
+    final ArrayList<float[]> holes = new ArrayList<>();
+    String say = "";
+    final Runnable loop = new Runnable() { // from class: com.beit.roommate.PetService.4
+        @Override // java.lang.Runnable
+        public void run() {
+            PetService.this.t++;
+            if (PetService.this.t % 10 == 1) {
+                PetService.this.measure();
+                PetService.this.music = ((AudioManager) PetService.this.getSystemService(AudioManager.class)).isMusicActive();
+                Intent b = PetService.this.registerReceiver(null, new IntentFilter("android.intent.action.BATTERY_CHANGED"));
+                PetService.this.hot = b != null && b.getIntExtra("temperature", 0) > 390;
+            }
+            if (PetService.this.shootAt > 0 && PetService.this.t >= PetService.this.shootAt) {
+                PetService.this.shootAt = 0;
+                PetService.this.startShooting();
+            }
+            PetService.this.checkStudy();
+            PetService.this.care();
+            boolean busy = PetService.this.sad || PetService.this.t < PetService.this.sceneUntil || PetService.this.study != 0 || PetService.this.sleep || PetService.this.drag || PetService.this.t < PetService.this.koUntil || PetService.this.t < PetService.this.shootUntil || PetService.this.shootAt > 0;
+            if (!busy && PetService.this.t > PetService.this.sayUntil && !PetService.this.prefs().getBoolean("quiet", false) && Math.random() < 0.006d) {
+                PetService.this.talk(CHAT[(int) (Math.random() * CHAT.length)]);
+            }
+            if (!busy && !PetService.this.music && PetService.this.t > PetService.this.danceUntil) {
+                if (Math.random() < 0.002d) {
+                    PetService.this.danceUntil = PetService.this.t + 50;
+                    PetService.this.talk("يلا نرقص");
+                }
+                if (Math.random() < 8.0E-4d) {
+                    PetService.this.prefs().edit().putInt("fit", (PetService.this.prefs().getInt("fit", 0) + 1) % 6).apply();
+                    PetService.this.talk("إيه رأيك في اللبس ده؟");
+                }
+                int dx = PetService.this.gx - PetService.this.lp.x;
+                int dy = PetService.this.gy - PetService.this.lp.y;
+                int step = PetService.this.px * 2;
+                if (Math.abs(dx) > step || Math.abs(dy) > step) {
+                    PetService.this.lp.x += Math.max(-step, Math.min(step, dx));
+                    PetService.this.lp.y += Math.max(-step, Math.min(step, dy));
+                    PetService.this.wm.updateViewLayout(PetService.this.pet, PetService.this.lp);
+                } else if (Math.random() < 0.03d) {
+                    PetService.this.gx = (int) (Math.random() * Math.max(1, PetService.this.sw - (PetService.this.px * 28)));
+                    PetService.this.gy = (int) (Math.random() * Math.max(1, PetService.this.sh - (PetService.this.px * 50)));
+                }
+            }
+            if (PetService.this.sleep && !PetService.this.drag) {
+                PetService.this.bed.bring(PetService.this.lp, PetService.this.pet);
+            }
+            if (PetService.this.fx != null) {
+                PetService.this.updateShots();
+            }
+            PetService.this.pet.invalidate();
+            PetService.this.updateFriend();
+            PetService.this.extras.tick();
+            PetService.this.h.postDelayed(this, 100L);
         }
-        return true;
-      }
-    });
-    bed = new Bed(this, wm, px, () -> sleep = !sleep);
-    desk = new Thing(this, wm, "desk", px, 28, 18, 0, sh - 40 * px);
-    closet = new Thing(this, wm, "closet", px, 18, 26, 0, 30 * px);
-    wm.addView(pet, lp);
-    fed = prefs().getLong("fed", 0);
-    h.post(loop);
-  }
+    };
 
-  SharedPreferences prefs() { return getSharedPreferences("pet", MODE_PRIVATE); }
-  void talk(String s) { say = s; sayUntil = t + 20; }
-  void measure() { sw = getResources().getDisplayMetrics().widthPixels; sh = getResources().getDisplayMetrics().heightPixels; }
-
-  int unlocked() { return Math.min(6, 3 + prefs().getInt("points", 0) / 2); }
-  void changeFit() { prefs().edit().putInt("fit", (prefs().getInt("fit", 0) + 1) % unlocked()).apply(); talk("إيه رأيك في اللبس ده؟"); }
-
-  // المذاكرة والتذكيرات والمزاج
-  void life() {
-    SharedPreferences q = prefs();
-    long now = System.currentTimeMillis(), end = q.getLong("studyEnd", 0);
-    boolean was = quiet; quiet = q.getBoolean("quiet", false);
-    if (quiet && !was) { danceUntil = 0; shootAt = 0; shootUntil = 0; gx = sw - 20 * px; gy = sh / 3; }
-    studying = end > now;
-    if (studying) sleep = false;
-    if (end > 0 && !studying) {
-      q.edit().putLong("studyEnd", 0).putInt("points", q.getInt("points", 0) + 1).apply();
-      talk("برافو! خد بريك 5 دقايق");
+    @Override // android.app.Service
+    public IBinder onBind(Intent i) {
+        return null;
     }
-    if (q.getLong("fed", 0) != fed) { fed = q.getLong("fed", 0); talk("الله! ميرسي على الأكل"); }
-    if (q.getBoolean("water", true) && t % 27000 == 26999) talk("اشرب مية بقى");
-    long at = q.getLong("remindAt", 0);
-    if (at > 0 && now >= at) { q.edit().putLong("remindAt", 0).apply(); talk(q.getString("remind", "فاكر المهمة؟")); sayUntil = t + 100; }
-    int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-    int part = hr >= 23 || hr < 5 ? 0 : hr < 12 ? 1 : hr < 18 ? 2 : 3;
-    if (part != period) { period = part; if (!quiet) talk(new String[]{"الوقت اتأخر، نام بقى", "صباح الخير!", "مساء النور", "مساء الفل"}[part]); }
-    if (t % 600 == 300 && !quiet && !studying && !sleep) {
-      if (tired) talk("البطارية خلصانة، هات الشاحن"); else if (now - fed > 4 * 3600000L) talk("أنا جعان…");
+
+    @Override // android.app.Service
+    public int onStartCommand(Intent i, int f, int id) {
+        return 1;
     }
-  }
 
-  void partnerStep() {
-    boolean want = !quiet && !sleep && !studying && !drag && (music || t < danceUntil);
-    if (want && partner == null) {
-      partner = new View(this) { @Override protected void onDraw(Canvas c) {
-        int f = (t / 3) % 2;
-        Sprite.draw(c, paint, (2 + f * 2) * px, 2 * px, px, 3, 1 - f);
-        r(c, 0xffb0306a, 4 + f * 2, 16, 12, 2); r(c, 0xffffc933, 3 + f * 2, 18, 14, 2); r(c, 0xffb0306a, 2 + f * 2, 20, 16, 2);
-      }};
-      plp = new WindowManager.LayoutParams(20 * px, 26 * px, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-          WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE, PixelFormat.TRANSLUCENT);
-      plp.gravity = Gravity.TOP | Gravity.LEFT; plp.alpha = 0.8f;
-      wm.addView(partner, plp);
-    }
-    if (!want && partner != null) { wm.removeView(partner); partner = null; }
-    if (partner != null) {
-      plp.x = lp.x > sw / 2 ? lp.x - 18 * px : lp.x + 26 * px; plp.y = lp.y + 9 * px;
-      wm.updateViewLayout(partner, plp); partner.invalidate();
-    }
-  }
-
-  void punch() {
-    sleep = false;
-    if (quiet) return;
-    hits = t - lastHit < 20 ? hits + 1 : 1; lastHit = t;
-    if (hits > 2) { koUntil = t + 30; shootAt = koUntil; talk("آه يا دماغي"); }
-    else if (t > cool) { shootAt = t + 8; talk("طب استنى عليا!"); }
-  }
-
-  void startShooting() {
-    shootUntil = t + 25; cool = shootUntil + 30; talk("خد دي!");
-    if (fx != null) return;
-    fx = new View(this) { @Override protected void onDraw(Canvas c) { drawShots(c); } };
-    WindowManager.LayoutParams p = new WindowManager.LayoutParams(-1, -1, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN, PixelFormat.TRANSLUCENT);
-    p.alpha = 0.8f;
-    wm.addView(fx, p);
-  }
-
-  final Runnable loop = new Runnable() {
-    public void run() {
-      t++;
-      if (t % 10 == 1) {
+    @Override // android.app.Service
+    public void onCreate() {
+        super.onCreate();
+        NotificationManager nm = (NotificationManager) getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel("pet", "صاحبي", 2));
+        startForeground(1, new Notification.Builder(this, "pet").setSmallIcon(android.R.drawable.star_on).setContentTitle("صاحبك صاحي").setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, (Class<?>) MainActivity.class), 67108864)).build());
+        this.wm = (WindowManager) getSystemService(WindowManager.class);
+        float[] sizes = {1.7f, 2.3f, 3.0f};
+        this.px = Math.max(3, Math.round(getResources().getDisplayMetrics().density * sizes[prefs().getInt("size", 1)]));
+        this.pet = new View(this) { // from class: com.beit.roommate.PetService.1
+            @Override // android.view.View
+            protected void onDraw(Canvas c) {
+                PetService.this.drawPet(c);
+            }
+        };
+        this.lp = new WindowManager.LayoutParams(this.px * 28, this.px * 34, 2038, 8, -3);
+        this.lp.gravity = 51;
         measure();
-        music = getSystemService(AudioManager.class).isMusicActive();
-        Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        hot = b != null && b.getIntExtra("temperature", 0) > 390;
-        tired = b != null && b.getIntExtra("level", 100) <= 20 && b.getIntExtra("plugged", 0) == 0;
-      }
-      if (shootAt > 0 && t >= shootAt) { shootAt = 0; startShooting(); }
-      life();
-      if (studying && !drag) { lp.x = desk.lp.x; lp.y = desk.lp.y - 24 * px; gx = lp.x; gy = lp.y; wm.updateViewLayout(pet, lp); }
-      boolean busy = sleep || drag || studying || t < koUntil || t < shootUntil || shootAt > 0;
-      if (!busy && (quiet || !music && t > danceUntil)) {
-        if (!quiet && Math.random() < .002) { danceUntil = t + 50; talk("يلا نرقص"); }
-        if (!quiet && Math.random() < .0008) changeFit();
-        int dx = gx - lp.x, dy = gy - lp.y, step = tired || quiet ? px : Math.abs(dx) > sw / 2 ? 5 * px : 2 * px; // يتزحلق في المشاوير البعيدة
-        if (Math.abs(dx) <= step && Math.abs(dy) <= step) {
-          if (!quiet && Math.random() < .03) {
-            gx = (int) (Math.random() * Math.max(1, sw - 28 * px));
-            gy = (int) (Math.random() * Math.max(1, sh - 50 * px));
-            if (Math.random() < .15) gx = Math.random() < .5 ? 0 : sw - 28 * px; // يتشعلق على الحرف
-          }
-        } else {
-          lp.x += Math.max(-step, Math.min(step, dx));
-          lp.y += Math.max(-step, Math.min(step, dy));
-          wm.updateViewLayout(pet, lp);
+        WindowManager.LayoutParams layoutParams = this.lp;
+        int i = this.sh / 2;
+        this.gy = i;
+        layoutParams.y = i;
+        this.pet.setOnTouchListener(new View.OnTouchListener() { // from class: com.beit.roommate.PetService.2
+            long down;
+            int ox;
+            int oy;
+            float sx;
+            float sy;
+
+            @Override // android.view.View.OnTouchListener
+            public boolean onTouch(View v, MotionEvent e) {
+                int a = e.getAction();
+                if (a == 0) {
+                    PetService.this.lastTouch = System.currentTimeMillis();
+                    this.sx = e.getRawX();
+                    this.sy = e.getRawY();
+                    this.ox = PetService.this.lp.x;
+                    this.oy = PetService.this.lp.y;
+                    this.down = e.getEventTime();
+                    PetService.this.drag = true;
+                } else if (a == 2) {
+                    PetService.this.lp.x = this.ox + ((int) (e.getRawX() - this.sx));
+                    PetService.this.lp.y = this.oy + ((int) (e.getRawY() - this.sy));
+                    PetService.this.wm.updateViewLayout(PetService.this.pet, PetService.this.lp);
+                } else {
+                    PetService.this.drag = false;
+                    PetService.this.gx = PetService.this.lp.x;
+                    PetService.this.gy = PetService.this.lp.y;
+                    if (a == 1 && Math.hypot(e.getRawX() - this.sx, e.getRawY() - this.sy) < PetService.this.px * 4) {
+                        if (PetService.this.t < PetService.this.askUntil) {
+                            PetService.this.askUntil = 0;
+                            PetService.this.prefs().edit().putLong("studyEnd", System.currentTimeMillis() + 25 * 60000L).apply();
+                        } else if (PetService.this.study != 0) {
+                            PetService.this.stopStudy();
+                        } else if (e.getEventTime() - this.down > 600) {
+                            PetService.this.sleep = !PetService.this.sleep;
+                            PetService.this.talk(PetService.this.sleep ? "تصبح على خير" : "صباح الفل");
+                        } else {
+                            PetService.this.punch();
+                        }
+                    }
+                }
+                return true;
+            }
+        });
+        this.bed = new Bed(this, this.wm, this.px, new Runnable() { // from class: com.beit.roommate.PetService$$ExternalSyntheticLambda0
+            @Override // java.lang.Runnable
+            public final void run() {
+                PetService.this.lambda$onCreate$0();
+            }
+        });
+        this.wm.addView(this.pet, this.lp);
+        this.extras = new Extras(this);
+        this.h.post(this.loop);
+    }
+
+    /* JADX INFO: Access modifiers changed from: private */
+    public /* synthetic */ void lambda$onCreate$0() {
+        this.sleep = !this.sleep;
+    }
+
+    SharedPreferences prefs() {
+        return getSharedPreferences("pet", 0);
+    }
+
+    void talk(String s) {
+        this.say = s;
+        this.sayUntil = this.t + 20;
+    }
+
+    void checkStudy() {
+        long end = prefs().getLong("studyEnd", 0);
+        long now = System.currentTimeMillis();
+        if (study != 0 && end != study) {
+            stopStudy();
+        } else if (study == 0 && end > now) {
+            study = end;
+            brk = 0;
+            askUntil = 0;
+            sleep = false;
+            danceUntil = 0;
+            talk("يلا نذاكر، أنا معاك");
+        } else if (study != 0 && now >= study) {
+            study = 0;
+            prefs().edit().putLong("studyEnd", 0).apply();
+            Extras.addMinutes(prefs(), 25);
+            int points = prefs().getInt("points", 0) + 1;
+            prefs().edit().putInt("points", points).apply();
+            brk = now + 5 * 60000L;
+            danceUntil = t + 3000;
+            say(Extras.report(prefs()), 60);
         }
-      }
-      if (sleep && !drag) bed.bring(lp, pet);
-      partnerStep();
-      if (fx != null) updateShots();
-      pet.invalidate();
-      h.postDelayed(this, 100);
+        if (study != 0 && t >= sayUntil) {
+            say = "فاضل " + ((study - now) / 60000 + 1) + " دقيقة";
+            sayUntil = t + 1;
+        }
     }
-  };
 
-  void updateShots() {
-    if (t < shootUntil && t % 2 == 0) {
-      int[] a = new int[2], b = new int[2];
-      pet.getLocationOnScreen(a); fx.getLocationOnScreen(b);
-      bullets.add(new float[]{a[0] - b[0] + 14 * px, a[1] - b[1] + 23 * px,
-          (float) Math.random() * sw, (float) Math.random() * sh, 0});
+    void say(String s, int ticks) {
+        say = s;
+        sayUntil = t + ticks;
     }
-    for (int i = bullets.size() - 1; i >= 0; i--) {
-      float[] s = bullets.get(i); s[4] += .25f;
-      if (s[4] >= 1) { holes.add(new float[]{s[2], s[3], t}); bullets.remove(i); }
-    }
-    for (int i = holes.size() - 1; i >= 0; i--) if (t - holes.get(i)[2] > 30) holes.remove(i);
-    fx.invalidate();
-    if (t >= shootUntil && bullets.isEmpty() && holes.isEmpty()) { wm.removeView(fx); fx = null; }
-  }
 
-  void drawShots(Canvas c) {
-    paint.setStrokeWidth(px / 2f);
-    for (float[] s : bullets) {
-      paint.setColor(0xffffd23f);
-      c.drawCircle(s[0] + (s[2] - s[0]) * s[4], s[1] + (s[3] - s[1]) * s[4], px, paint);
+    void care() {
+        long now = System.currentTimeMillis();
+        if (brk != 0 && now >= brk) {
+            brk = 0;
+            danceUntil = 0;
+            askUntil = t + 200;
+        }
+        if (t < askUntil) say("نكمل؟ دوس عليا", 1);
+        if (study != 0 || sleep) {
+            sad = false;
+            return;
+        }
+        long fed = prefs().getLong("fed", 0);
+        if (fed == 0) {
+            prefs().edit().putLong("fed", now).apply();
+            fed = now;
+        }
+        sad = now - fed > 4 * 3600000L;
+        long remindAt = prefs().getLong("remindAt", 0);
+        if (remindAt != 0 && now >= remindAt) {
+            prefs().edit().putLong("remindAt", 0).apply();
+            say("افتكر: " + prefs().getString("remind", ""), 150);
+        }
+        if (t < sayUntil) return;
+        if (now - lastTouch > 3 * 3600000L && t % 900 == 450) {
+            say("وحشتني.. دوس عليا", 50);
+            return;
+        }
+        if (prefs().getLong(Extras.day(0), 0) >= 25 && t % 900 == 100) {
+            say("أنا فرحان بيك النهارده!", 50);
+            danceUntil = t + 60;
+            return;
+        }
+        boolean quiet = prefs().getBoolean("quiet", false);
+        int h24 = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        if (h24 != hour) {
+            hour = h24;
+            say(h24 < 5 ? "يلا ننام بقى" : h24 < 12 ? "صباح الخير" : h24 < 18 ? "نهارك سعيد" : "مساء الفل", 40);
+        } else if (prefs().getBoolean("water", true) && now - lastWater > 3600000L) {
+            lastWater = now;
+            say("اشرب مية يا صاحبي", 60);
+        } else if (t % 600 == 300) {
+            Intent b = registerReceiver(null, new IntentFilter("android.intent.action.BATTERY_CHANGED"));
+            if (b != null && b.getIntExtra("plugged", 0) == 0 && b.getIntExtra("level", 100) * 100 / b.getIntExtra("scale", 100) <= 20) {
+                say("اشحني، البطارية خلصانة", 50);
+            }
+        } else if (sad && t % 300 == 0) {
+            say("جعان.. أكلني من التطبيق", 50);
+        } else if (!quiet && !sad && t > danceUntil && t > sceneUntil && Math.random() < 0.001d) {
+            scene = Math.random() < 0.5 ? 0 : 1;
+            sceneUntil = t + 100;
+            say(scene == 0 ? "تعالى نلعب كورة" : "كوبايتين شاي وظبطنا", 40);
+        }
     }
-    for (float[] o : holes) {
-      paint.setColor(0xffdddddd);
-      for (int i = 0; i < 8; i++)
-        c.drawLine(o[0], o[1], o[0] + (float) Math.cos(i * .8) * 9 * px, o[1] + (float) Math.sin(i * .8) * 9 * px, paint);
-      paint.setColor(0xff111111); c.drawCircle(o[0], o[1], 2 * px, paint);
-    }
-  }
 
-  void r(Canvas c, int color, int x, int y, int w, int hh) { paint.setColor(color); c.drawRect(x * px, y * px, (x + w) * px, (y + hh) * px, paint); }
+    void stopStudy() {
+        Extras.addMinutes(prefs(), Math.max(0, 25 - (study - System.currentTimeMillis()) / 60000 - 1));
+        study = 0;
+        prefs().edit().putLong("studyEnd", 0).apply();
+        talk("وقفنا، تعالى نتكلم");
+    }
 
-  void drawPet(Canvas c) {
-    int fit = prefs().getInt("fit", 0), f = (t / 3) % 2;
-    boolean dance = !sleep && !quiet && !studying && (music || t < danceUntil), shoot = t < shootUntil;
-    if (t < sayUntil) {
-      paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(3.5f * px);
-      paint.setTextSize(3.5f * px * Math.min(1f, 26 * px / paint.measureText(say)));
-      paint.setColor(Color.WHITE); c.drawRoundRect(0, 0, 28 * px, 8 * px, 3 * px, 3 * px, paint);
-      paint.setColor(0xff1b1210); c.drawText(say, 14 * px, 5.5f * px, paint);
+    void updateFriend() {
+        boolean dancing = !sleep && !drag && study == 0 && t >= koUntil && (music || t < danceUntil);
+        boolean playing = !sleep && !drag && study == 0 && t < sceneUntil;
+        if (!dancing && !playing) {
+            if (friend != null) {
+                wm.removeView(friend);
+                friend = null;
+            }
+            return;
+        }
+        boolean add = friend == null;
+        if (add) {
+            friend = new Friend(this, px);
+            flp = new WindowManager.LayoutParams(px * 28, px * 34, 2038, 24, -3);
+            flp.gravity = 51;
+        }
+        flp.x = lp.x + px * 48 <= sw ? lp.x + px * 20 : lp.x - px * 20;
+        flp.y = lp.y;
+        friend.t = t;
+        friend.scene = dancing ? -1 : scene;
+        friend.styles = prefs().getInt("points", 0) >= 3 ? 4 : 3;
+        if (add) wm.addView(friend, flp); else wm.updateViewLayout(friend, flp);
+        friend.invalidate();
     }
-    if (sleep || t < koUntil) {
-      c.save(); c.rotate(-90, 14 * px, 24 * px);
-      Sprite.draw(c, paint, 6 * px, 13 * px, px, fit, 0);
-      c.restore();
-      return;
-    }
-    if (dance) {
-      int[] lights = {0xffff4f86, 0xffffc933, 0xff3bb273, 0xff3a9bff};
-      for (int i = 0; i < 4; i++) r(c, lights[(i + t / 3) % 4], 1 + i * 8, 9 + (i + f) % 2 * 2, 2, 2);
-    }
-    int x = 6 + (dance ? f * 4 - 2 : 0), y = 11 - (dance ? f : 0);
-    boolean walk = Math.abs(gx - lp.x) > 2 * px || Math.abs(gy - lp.y) > 2 * px;
-    Sprite.draw(c, paint, x * px, y * px, px, fit, walk || drag || dance ? f : 0);
-    if (fit == 4) { r(c, 0xff222222, x + 2, y - 1, 12, 1); r(c, 0xffe8344e, x, y + 4, 3, 4); r(c, 0xffe8344e, x + 13, y + 4, 3, 4); }
-    if (fit == 5) r(c, 0xff556b2f, x + 2, y - 1, 12, 4);
-    if (prefs().getInt("points", 0) >= 5) { r(c, 0xffffc933, x + 4, y - 2, 8, 2); r(c, 0xffffc933, x + 4, y - 4, 2, 2); r(c, 0xffffc933, x + 7, y - 4, 2, 2); r(c, 0xffffc933, x + 10, y - 4, 2, 2); }
-    if (studying && f == 0) { r(c, 0xff7cfc9a, x + 3, y - 3, 1, 2); r(c, 0xff7cfc9a, x + 11, y - 4, 1, 2); }
-    if (shoot) {
-      int dir = lp.x > sw / 2 ? -1 : 1, start = dir > 0 ? 17 : 1;
-      r(c, 0xff222222, start, 24, 10, 2); r(c, 0xff8a5a36, dir > 0 ? 17 : 8, 25, 3, 3); r(c, 0xff222222, start + 4, 26, 2, 4);
-      if (t % 2 == 0) r(c, 0xffffd23f, dir > 0 ? 26 : 0, 23, 2, 4);
-    }
-    if (hot) { r(c, 0xff5ec8ff, x - 2, 13 + t % 5, 1, 2); r(c, 0xff5ec8ff, x + 17, 15 + t % 5, 1, 2); }
-  }
 
-  @Override public void onDestroy() {
-    h.removeCallbacks(loop);
-    if (bed != null) bed.remove();
-    if (desk != null) desk.remove();
-    if (closet != null) closet.remove();
-    if (partner != null) wm.removeView(partner);
-    if (fx != null) wm.removeView(fx);
-    if (pet != null) wm.removeView(pet);
-    super.onDestroy();
-  }
+    void measure() {
+        this.sw = getResources().getDisplayMetrics().widthPixels;
+        this.sh = getResources().getDisplayMetrics().heightPixels;
+    }
+
+    void punch() {
+        this.sleep = false;
+        this.hits = this.t - this.lastHit < 20 ? 1 + this.hits : 1;
+        this.lastHit = this.t;
+        if (this.hits <= 2) {
+            if (this.t > this.cool) {
+                this.shootAt = this.t + 8;
+                talk("طب استنى عليا!");
+                return;
+            }
+            return;
+        }
+        this.koUntil = this.t + 30;
+        this.shootAt = this.koUntil;
+        talk("آه يا دماغي");
+    }
+
+    void startShooting() {
+        this.shootUntil = this.t + 25;
+        this.cool = this.shootUntil + 30;
+        talk("خد دي!");
+        if (this.fx != null) {
+            return;
+        }
+        this.fx = new View(this) { // from class: com.beit.roommate.PetService.3
+            @Override // android.view.View
+            protected void onDraw(Canvas c) {
+                PetService.this.drawShots(c);
+            }
+        };
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(-1, -1, 2038, 280, -3);
+        p.alpha = 0.8f;
+        this.wm.addView(this.fx, p);
+    }
+
+    void updateShots() {
+        if (this.t < this.shootUntil && this.t % 2 == 0) {
+            int[] a = new int[2];
+            int[] b = new int[2];
+            this.pet.getLocationOnScreen(a);
+            this.fx.getLocationOnScreen(b);
+            this.bullets.add(new float[]{(a[0] - b[0]) + (this.px * 14), (a[1] - b[1]) + (this.px * 23), ((float) Math.random()) * this.sw, ((float) Math.random()) * this.sh, 0.0f});
+        }
+        for (int i = this.bullets.size() - 1; i >= 0; i--) {
+            float[] s = this.bullets.get(i);
+            s[4] = s[4] + 0.25f;
+            if (s[4] >= 1.0f) {
+                this.holes.add(new float[]{s[2], s[3], this.t});
+                this.bullets.remove(i);
+            }
+        }
+        for (int i2 = this.holes.size() - 1; i2 >= 0; i2--) {
+            if (this.t - this.holes.get(i2)[2] > 30.0f) {
+                this.holes.remove(i2);
+            }
+        }
+        this.fx.invalidate();
+        if (this.t < this.shootUntil || !this.bullets.isEmpty() || !this.holes.isEmpty()) {
+            return;
+        }
+        this.wm.removeView(this.fx);
+        this.fx = null;
+    }
+
+    void drawShots(Canvas c) {
+        char c2;
+        this.paint.setStrokeWidth(this.px / 2.0f);
+        Iterator<float[]> it = this.bullets.iterator();
+        while (true) {
+            c2 = 1;
+            if (!it.hasNext()) {
+                break;
+            }
+            float[] s = it.next();
+            this.paint.setColor(-11713);
+            c.drawCircle(s[0] + ((s[2] - s[0]) * s[4]), s[1] + ((s[3] - s[1]) * s[4]), this.px, this.paint);
+        }
+        Iterator<float[]> it2 = this.holes.iterator();
+        while (it2.hasNext()) {
+            float[] o = it2.next();
+            this.paint.setColor(-2236963);
+            int i = 0;
+            while (i < 8) {
+                c.drawLine(o[0], o[c2], (((float) Math.cos(i * 0.8d)) * 9.0f * this.px) + o[0], o[c2] + (((float) Math.sin(i * 0.8d)) * 9.0f * this.px), this.paint);
+                i++;
+                it2 = it2;
+                c2 = 1;
+            }
+            this.paint.setColor(-15658735);
+            c.drawCircle(o[0], o[1], this.px * 2, this.paint);
+            c2 = 1;
+        }
+    }
+
+    void r(Canvas c, int color, int x, int y, int w, int hh) {
+        this.paint.setColor(color);
+        c.drawRect(this.px * x, this.px * y, (x + w) * this.px, (y + hh) * this.px, this.paint);
+    }
+
+    void drawPet(Canvas c) {
+        int fit;
+        Canvas canvas;
+        int i;
+        int fit2;
+        int i2;
+        Canvas canvas2 = c;
+        int i3 = 0;
+        int fit3 = prefs().getInt("fit", 0);
+        int f = (this.t / 3) % 2;
+        boolean dance = !this.sleep && this.study == 0 && (this.music || this.t < this.danceUntil);
+        boolean shoot = this.t < this.shootUntil;
+        int i4 = -1;
+        if (this.study != 0) {
+            this.extras.room(c, false);
+        }
+        if (this.t < this.sayUntil) {
+            this.paint.setTextAlign(Paint.Align.CENTER);
+            this.paint.setTextSize(this.px * 3.5f);
+            this.paint.setTextSize(this.px * 3.5f * Math.min(1.0f, (this.px * 26) / this.paint.measureText(this.say)));
+            this.paint.setColor(-1);
+            c.drawRoundRect(0.0f, 0.0f, this.px * 28, this.px * 8, this.px * 3, this.px * 3, this.paint);
+            this.paint.setColor(-15003120);
+            canvas2.drawText(this.say, this.px * 14, this.px * 5.5f, this.paint);
+        }
+        if (!this.sleep) {
+            if (this.t >= this.koUntil) {
+                if (!dance) {
+                    i = -1;
+                    fit2 = fit3;
+                    i2 = 0;
+                } else {
+                    int[] lights = {-45178, -14029, -12864909, -12936193};
+                    int i5 = 0;
+                    while (i5 < 4) {
+                        r(c, lights[((this.t / 3) + i5) % 4], (i5 * 8) + 1, (((i5 + f) % 2) * 2) + 9, 2, 2);
+                        i5++;
+                        fit3 = fit3;
+                        i3 = i3;
+                        canvas2 = canvas2;
+                        i4 = i4;
+                    }
+                    i = i4;
+                    fit2 = fit3;
+                    i2 = i3;
+                }
+                int x = (dance ? (f * 4) - 2 : i2) + 6;
+                int y = 11 - (dance ? f : i2);
+                Sprite.draw(c, this.paint, this.px * x, this.px * y, this.px, fit2, (((Math.abs(this.gx - this.lp.x) > this.px * 2 || Math.abs(this.gy - this.lp.y) > this.px * 2) ? 1 : i2) != 0 || this.drag || dance) ? f : i2);
+                if (this.study != 0) {
+                    this.extras.room(c, true);
+                }
+                if (fit2 == 4) {
+                    r(c, -14540254, x + 2, y - 1, 12, 1);
+                    r(c, -1559474, x, y + 4, 3, 4);
+                    r(c, -1559474, x + 13, y + 4, 3, 4);
+                }
+                if (fit2 == 5) {
+                    r(c, -11179217, x + 2, y - 1, 12, 4);
+                }
+                if (shoot) {
+                    int dir = this.lp.x > this.sw / 2 ? i : 1;
+                    int start = dir > 0 ? 17 : 1;
+                    r(c, -14540254, start, 24, 10, 2);
+                    r(c, -7710154, dir > 0 ? 17 : 8, 25, 3, 3);
+                    r(c, -14540254, start + 4, 26, 2, 4);
+                    if (this.t % 2 == 0) {
+                        r(c, -11713, dir > 0 ? 26 : i2, 23, 2, 4);
+                    }
+                }
+                if (this.hot) {
+                    r(c, -10565377, x - 2, (this.t % 5) + 13, 1, 2);
+                    r(c, -10565377, x + 17, (this.t % 5) + 15, 1, 2);
+                    return;
+                }
+                return;
+            }
+            fit = fit3;
+            canvas = canvas2;
+        } else {
+            fit = fit3;
+            canvas = canvas2;
+        }
+        c.save();
+        canvas.rotate(-90.0f, this.px * 14, this.px * 24);
+        Sprite.draw(c, this.paint, this.px * 6, this.px * 13, this.px, fit, 0);
+        c.restore();
+    }
+
+    @Override // android.app.Service
+    public void onDestroy() {
+        this.h.removeCallbacks(this.loop);
+        if (this.bed != null) {
+            this.bed.remove();
+        }
+        if (this.fx != null) {
+            this.wm.removeView(this.fx);
+        }
+        if (this.extras != null) {
+            this.extras.remove();
+        }
+        if (this.friend != null) {
+            this.wm.removeView(this.friend);
+        }
+        if (this.pet != null) {
+            this.wm.removeView(this.pet);
+        }
+        super.onDestroy();
+    }
 }

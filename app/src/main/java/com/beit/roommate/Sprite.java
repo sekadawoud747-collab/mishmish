@@ -1,39 +1,82 @@
 package com.beit.roommate;
-import android.graphics.*;
 
+import android.graphics.Canvas;
+import android.graphics.Paint;
+
+/* loaded from: classes2.dex */
 final class Sprite {
-  static final int[] SHIRTS = {0xffe4572e, 0xff2e86ab, 0xff3bb273, 0xff7b4ea3, 0xfff3a712, 0xff1d2b64};
-  static final String[] BODY = {
-    "....KKKKKKKK....", "...KHHHHHHHHK...", "..KHHHHHHHHHHK..", "..KHHHSSSSHHHK..",
-    "..KHSSSSSSSSHK..", "..KSSWESSWESSK..", "..KSSEESSEESSK..", "..KSCSSSSSSCSK..",
-    "...KSSSMMSSSK...", "....KKSSSSKK....", "...KTTTWWTTTK...", "..KTTTTTTTTTTK..",
-    ".KTtTTTTTTTTtTK.", ".KSKtTTTTTTtKSK.", ".KSKtTTTTTTtKSK.", "..K.KttttttK.K.."};
-  static final String[][] LEGS = {
-    {"....KPPPPPPK....", "....KPPKKPPK....", "....KPPKKPPK....", "....KPPK.KPPK...", "...KBBBK.KBBBK..", "...KKKKK.KKKKK.."},
-    {"....KPPPPPPK....", "....KPPKKPPK....", "...KBBBKKPPK....", "...KKKKKKPPK....", ".........KBBBK..", ".........KKKKK.."}};
+    static final int[] SHIRTS = {-1812690, -13728085, -12864909, -8696157, -809198, -14865564};
+    static final String[] BODY = {"....KKKKKKKK....", "...KHHHHHHHHK...", "..KHHHHHHHHHHK..", "..KHHHSSSSHHHK..", "..KHSSSSSSSSHK..", "..KSSWESSWESSK..", "..KSSEESSEESSK..", "..KSCSSSSSSCSK..", "...KSSSMMSSSK...", "....KKSSSSKK....", "...KTTTWWTTTK...", "..KTTTTTTTTTTK..", ".KTtTTTTTTTTtTK.", ".KSKtTTTTTTtKSK.", ".KSKtTTTTTTtKSK.", "..K.KttttttK.K.."};
+    static final String[][] LEGS = {new String[]{"....KPPPPPPK....", "....KPPKKPPK....", "....KPPKKPPK....", "....KPPK.KPPK...", "...KBBBK.KBBBK..", "...KKKKK.KKKKK.."}, new String[]{"....KPPPPPPK....", "....KPPKKPPK....", "...KBBBKKPPK....", "...KKKKKKPPK....", ".........KBBBK..", ".........KKKKK.."}};
 
-  static void draw(Canvas c, Paint p, float left, float top, float cell, int fit, int step) {
-    for (int y = 0; y < 22; y++) {
-      String row = y < 16 ? BODY[y] : LEGS[step][y - 16];
-      for (int x = 0; x < 16; x++) {
-        int color;
-        switch (row.charAt(x)) {
-          case 'K': color = 0xff1b1210; break;
-          case 'H': color = 0xff4a2c1d; break;
-          case 'S': color = 0xffffd0a6; break;
-          case 'C': color = 0xffff9d8a; break;
-          case 'E': color = 0xff1b1210; break;
-          case 'W': color = 0xffffffff; break;
-          case 'M': color = 0xffa8324a; break;
-          case 'T': color = SHIRTS[fit]; break;
-          case 't': color = 0xff000000 | ((SHIRTS[fit] >> 1) & 0x7f7f7f); break;
-          case 'P': color = 0xff3d4a73; break;
-          case 'B': color = 0xfff4f4f4; break;
-          default: continue;
-        }
-        p.setColor(color);
-        c.drawRect(left + x * cell, top + y * cell, left + (x + 1) * cell, top + (y + 1) * cell, p);
-      }
+    Sprite() {
     }
-  }
+
+    static void draw(Canvas c, Paint p, float left, float top, float cell, int fit, int step) {
+        int color;
+        int y = 0;
+        while (y < 22) {
+            String row = y < 16 ? BODY[y] : LEGS[step][y - 16];
+            for (int x = 0; x < 16; x++) {
+                switch (row.charAt(x)) {
+                    case 'B':
+                        color = -723724;
+                        p.setColor(color);
+                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
+                        break;
+                    case 'C':
+                        color = -25206;
+                        p.setColor(color);
+                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
+                        break;
+                    case 'E':
+                        color = -15003120;
+                        p.setColor(color);
+                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
+                        break;
+                    case 'H':
+                        color = -11916259;
+                        p.setColor(color);
+                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
+                        break;
+                    case 'K':
+                        color = -15003120;
+                        p.setColor(color);
+                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
+                        break;
+                    case 'M':
+                        color = -5754294;
+                        p.setColor(color);
+                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
+                        break;
+                    case 'P':
+                        color = -12760461;
+                        p.setColor(color);
+                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
+                        break;
+                    case 'S':
+                        color = -12122;
+                        p.setColor(color);
+                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
+                        break;
+                    case 'T':
+                        color = SHIRTS[fit];
+                        p.setColor(color);
+                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
+                        break;
+                    case 'W':
+                        color = -1;
+                        p.setColor(color);
+                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
+                        break;
+                    case 't':
+                        color = ((SHIRTS[fit] >> 1) & 8355711) | (-16777216);
+                        p.setColor(color);
+                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
+                        break;
+                }
+            }
+            y++;
+        }
+    }
 }
