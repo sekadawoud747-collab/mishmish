@@ -62,6 +62,15 @@ body.dark{background:#17100c;color:#f3e6d3}body.dark h3{color:#e0c4a0}body.dark 
 #buddy{display:none}
 #page{width:100%;background:#fff;border-radius:12px}
 #stage #spot{position:absolute;bottom:10px;right:10px;width:auto;padding:8px 14px;font-size:14px;z-index:2}#stage.big #note2{display:none}
+#bar~#stage.holo{margin:0}#stage.holo{height:190px;border:2px solid #a67c5b;background:radial-gradient(ellipse at 50% 100%,#e4d4ff88,transparent 60%),linear-gradient(#24150e,#432617);box-shadow:0 0 24px #9a72e066}
+#stage.holo.lg{height:300px}#stage.holo+*{margin-top:4px}#log+.g{margin:0}#stage.holo #bg,#stage.holo #note2,#stage.holo #spot,#stage.holo .bedback,#stage.holo .blanket{display:none!important}
+#stage.holo #pet{left:32%!important;width:36%;translate:0!important;bottom:18px;opacity:.92;filter:drop-shadow(0 0 12px #9a72e0)}#stage.holo.lg #pet{left:21%!important;width:58%}
+#stage.holo::before{content:"";position:absolute;left:18%;right:18%;bottom:8px;height:22px;border-radius:50%;border:2px solid #9a72e0;box-shadow:0 0 18px #9a72e0;animation:br 2s infinite}
+#stage.holo::after{content:attr(data-st);position:absolute;top:8px;right:12px;color:#f8ecd8;font-size:13px}
+#stage.holo.think{animation:pulse 1s infinite}#stage.holo.listen{box-shadow:0 0 34px #ff6fae}@keyframes pulse{50%{box-shadow:0 0 36px #9a72e0}}
+#log{display:flex;flex-direction:column;gap:6px;height:32vh;overflow:auto;margin:8px 0}.msg{max-width:82%;padding:9px 13px;border-radius:18px;white-space:pre-wrap;background:#fff;color:#3a2a1e;align-self:flex-end}.msg.me{align-self:flex-start;background:#6f4e37;color:#fff}
+.wave{animation:wave 1.4s ease-in-out infinite;transform-origin:148px 188px}@keyframes wave{50%{transform:rotate(14deg)}}
+#stage .deco{position:absolute;font-size:24px;pointer-events:none;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 4px 4px #0003)}#stage.holo .deco{font-size:18px}#hi{position:absolute;top:10px;left:10px;width:auto;z-index:3;margin:0;padding:8px 14px;font-size:14px;border-radius:18px 18px 18px 4px;animation:bob 2.5s infinite}#stage.holo #hi{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}#go{transform:none!important}}
 </style></head><body><main>
 <form id="login"><h1>بيت الأصحاب 🐾</h1><p>اكتب الإيميل وكلمة السر صح علشان الزرار يثبت</p>
@@ -109,10 +118,15 @@ const ITEMS=[["برنيطة",20,1,"head",'<ellipse cx="100" cy="42" rx="52" ry="
 ["وردة",10,1,"head",'<g fill="#ff6fae"><circle cx="140" cy="40" r="11"/><circle cx="158" cy="48" r="11"/><circle cx="150" cy="65" r="11"/><circle cx="132" cy="58" r="11"/></g><circle cx="145" cy="53" r="9" fill="#ffd23f"/>'],
 ["جاكيت",55,3,"body",torso("#2f6f62")+'<path d="M100 154v80" stroke="#fff" stroke-width="4" stroke-dasharray="6 5"/>'],["تاج الملوك (مدفوع)",0,1,"head",'<path d="M60 50L50 2L80 26L100 -18L120 26L150 2L140 50Z" fill="#ffd23f" stroke="#c98a00" stroke-width="4"/><circle cx="100" cy="30" r="9" fill="#e8344e"/>'],
 ["نضارة دهب (مدفوعة)",0,1,"face",'<g fill="#ffd23f55" stroke="#d9a100" stroke-width="6"><circle cx="76" cy="94" r="20"/><circle cx="124" cy="94" r="20"/><path d="M96 92h8"/></g>']];
-function petSVG(k,on,m){const [c,l,e]=LOOK[k],E=(x,y,rx,ry,f,r=0)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${r} ${x} ${y})"/>`,M=f=>f(-1)+f(1),dark=k=="🐼"?"#2b2b33":c;
-const ears={p:M(d=>`<path d="M${100+d*60} 74L${100+d*55} 20L${100+d*14} 40Z" fill="${c}"/><path d="M${100+d*49} 62L${100+d*47} 34L${100+d*26} 45Z" fill="#ff9db5"/>`),f:M(d=>E(100+d*60,92,18,42,"#8a5a36",-d*18)),l:M(d=>E(100+d*28,20,15,44,c,d*10)+E(100+d*28,22,7,31,"#ff9db5",d*10)),r:M(d=>E(100+d*46,45,21,21,dark)),n:""}[e];
+function petSVG(k,on,m){const [c,l,e]=LOOK[k],E=(x,y,rx,ry,f,r=0,cl="")=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" transform="rotate(${r} ${x} ${y})" class="${cl}"/>`,M=f=>f(-1)+f(1),P=(d,f,s="none",w=0)=>`<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`,
+dark=k=="🐼"?"#35333f":c,pink="#ff9db8",ink="#2a1d35",bird=k=="🐧";
+const ears={p:M(d=>P(`M${100+d*68} 78Q${100+d*78} 6 ${100+d*62} 12Q${100+d*30} 26 ${100+d*14} 40Z`,c,c,8)+P(`M${100+d*58} 62Q${100+d*66} 24 ${100+d*58} 26Q${100+d*40} 34 ${100+d*28} 44Z`,pink)),f:M(d=>E(100+d*66,94,20,44,"#8a5a36",-d*20)),l:M(d=>E(100+d*30,18,17,48,c,d*12)+E(100+d*30,20,8,34,pink,d*12)),r:M(d=>E(100+d*52,42,24,24,dark)+E(100+d*52,42,12,12,k=="🐼"?dark:pink)),n:""}[e];
+const eye=d=>{const x=100+d*27;return m=="sleep"?P(`M${x-13} 98Q${x} 110 ${x+13} 98`,"none",ink,5):m=="happy"?P(`M${x-13} 102Q${x} 84 ${x+13} 102`,"none",ink,6):E(x,97,17,20,"#fff")+E(x,99,15,18,ink)+E(x,106,11,9,"#8a5ad8")+E(x,99,8,9,ink)+E(x+5,90,6,7,"#fff")+E(x-6,108,3,3,"#fff")};
+const mouth=m=="eat"?E(100,133,11,9,"#8a2b45",0,"chew"):bird?"":m=="sad"?P("M89 137Q100 127 111 137","none","#6b3b4a",3):m=="sleep"?P("M93 130Q100 135 107 130","none","#6b3b4a",3):P("M87 127Q100 130 113 127Q112 147 100 147T87 127Z","#8a2b45")+E(100,141,8,5,"#ff7f9f");
 const wear=slot=>on.filter(i=>ITEMS[i][3]==slot).map(i=>ITEMS[i][4]).join("");
-return `<svg viewBox="-5 -30 210 290" role="img" aria-label="${ZOO[k]}"><ellipse cx="100" cy="250" rx="66" ry="9" fill="#3a2a1e22"/><g class="all">${"🐧🐻🐹".includes(k)?"":`<path class="tail" d="M135 215Q186 214 172 164" fill="none" stroke="${dark}" stroke-width="18" stroke-linecap="round"/>`}${E(100,196,50,50,c)}${E(100,204,32,36,l)}${M(d=>E(100+d*28,240,23,13,k=="🐧"?"#f7a325":dark))}${M(d=>E(100+d*48,190,13,28,dark,-d*20))}${wear("body")}${k=="🦁"?E(100,94,84,80,"#b45a1f"):""}${ears}${E(100,94,66,58,c)}${k=="🐧"?E(100,104,48,44,l):E(100,118,34,24,l)}${k=="🐼"?M(d=>E(100+d*25,94,18,22,"#2b2b33",d*25)):""}${k=="🦌"?M(d=>`<path d="M${100+d*16} 40L${100+d*34} 4M${100+d*27} 19L${100+d*48} 14" stroke="#7a4a22" stroke-width="7" stroke-linecap="round" fill="none"/>`):""}<g class="eyes">${m=="sleep"?M(d=>`<path d="M${90+d*24} 95q10 8 20 0" fill="none" stroke="#1c1633" stroke-width="4" stroke-linecap="round"/>`):m=="happy"?M(d=>`<path d="M${90+d*24} 98q10 -14 20 0" fill="none" stroke="#1c1633" stroke-width="5" stroke-linecap="round"/>`):M(d=>E(100+d*24,94,10,13,"#1c1633")+E(103+d*24,89,3.5,4,"#fff"))}</g>${k=="🐧"?'<path d="M86 110L114 110L100 128Z" fill="#f7a325"/>':E(100,111,8,6,"#e8607a")}${m=="eat"?'<ellipse class="chew" cx="100" cy="132" rx="11" ry="9" fill="#7a2633"/>':k=="🐧"?"":`<path d="${m=="sad"?"M90 134Q100 124 110 134":"M88 124Q94 132 100 122Q106 132 112 124"}" fill="none" stroke="#6b3b2a" stroke-width="3" stroke-linecap="round"/>`}${M(d=>E(100+d*44,115,10,6,"#ff7fa855"))}${wear("neck")}${wear("face")}${wear("head")}</g></svg>`}
+return `<svg viewBox="-5 -30 210 290" role="img" aria-label="${ZOO[k]}">${E(100,250,68,9,"#251b4d22")}<g class="all">${"🐧🐻🐹".includes(k)?"":`<g class="tail">${P("M132 224Q192 232 178 166","none",dark,26)+P("M181 184Q182 174 178 166","none",l,26)}</g>`}${E(100,196,48,50,c)}${E(100,200,31,40,l)}${M(d=>E(100+d*20,232,16,20,k=="🐼"?dark:c)+E(100+d*22,244,21,12,bird?"#f7a325":"#fff"))}${E(52,198,14,30,dark,24)}<g class="wave">${E(158,172,15,30,dark,42)+E(174,152,17,17,"#fff")+E(174,157,7,6,pink)+M(d=>E(174+d*9,147,3.5,4,pink))+E(174,142,3.5,4,pink)}</g>${wear("body")}${k=="🦁"?E(100,92,92,86,"#b45a1f"):""}${ears}${E(100,92,72,64,c)}${P("M88 30Q96 14 100 28Q108 12 112 30Z",c)}${E(72,60,24,13,"#ffffff35",-30)}
+${k=="🐱"?P("M100 33V52M82 37L86 52M118 37L114 52","none","#00000030",6):""}${bird?E(100,106,56,48,l):P("M100 76C112 108 160 112 150 130C136 160 64 160 50 130C40 112 88 108 100 76Z",l)}${k=="🐼"?M(d=>E(100+d*28,98,23,27,dark,d*25)):""}${k=="🦌"?M(d=>P(`M${100+d*16} 36L${100+d*36} -2M${100+d*28} 14L${100+d*52} 8`,"none","#8a5a2e",8)):""}<g class="eyes">${eye(-1)+eye(1)}</g>${M(d=>P(`M${100+d*20} 72q${d*7} -6 ${d*15} -1`,"none","#00000045",4)+E(100+d*50,122,12,7,"#ff7fa866"))}${bird?P("M86 114L114 114L100 130Z","#f7a325","#f7a325",4):P("M93 116Q100 112 107 116Q104 123 100 123T93 116Z","#e8607a")}${mouth}${bird?"":M(d=>P(`M${100+d*54} 122L${100+d*88} 116M${100+d*54} 132L${100+d*86} 137`,"none","#ffffffcc",2))}
+${P("M62 148Q100 170 138 148","none","#6f4e37",10)}<circle cx="100" cy="168" r="11" fill="#ffc933" stroke="#c98a00" stroke-width="2"/>${E(100,171,4,3.5,"#8a5a00")+M(d=>E(100+d*5,165,2,2,"#8a5a00"))}${wear("neck")}${wear("face")}${wear("head")}</g></svg>`}
 let S,key,db,uid,hist=[],ai=null;
 const fresh=()=>({pet:"",name:"",coins:30,xp:0,own:[],on:[],tasks:[],subjects:[],lessons:[],mem:[],bed:"22:00",wake:"07:00",t:0});
 const level=()=>1+Math.floor(S.xp/50);
@@ -412,9 +426,51 @@ if(n++%8==0){const x=r.domElement.getBoundingClientRect().left;dog.moving=Math.a
 const want=asleep()?"Death":eating?"Bite_Front":Date.now()<actUntil?act_:dog.moving?"Walk":mood()[0]=="😋"&&t%9000<1200?"No":"Idle";
 if(want!=cur&&clips[want]){clips[cur]?.fadeOut(.25);clips[want].reset().fadeIn(.25).play();cur=want}mix.update(dt);r.render(sc,cam)});
 dog={el:r.domElement};draw()}catch(e){console.warn("dog model",e)}}
-const draw2=draw;draw=()=>{draw2();if(!S||S.pet!="🐶"||S.on.length)return;if(dog)$("pet").replaceChildren(dog.el);else if(!dogLoading)dogInit()};
+const draw2=draw;draw=()=>{draw2();if(!S||S.pet!="🐶"||S.on.length||!S.d3)return;if(dog)$("pet").replaceChildren(dog.el);else if(!dogLoading)dogInit()};
 $("pet").addEventListener("click",()=>anim(Math.random()<.5?"Jump":"Yes",1200));
 const party0=party;party=()=>{anim("Dance",4000);party0()};
+const log=el("div",""),bar=el("div","","g"),yes=el("div","","g");log.id="log";log.setAttribute("aria-live","polite");
+let onChat=false,holo=0,waiting=null,pending=null,keepChat=true;
+const chat=()=>S.chat||(S.chat=[]);
+function bubble(t,me){const b=el("div",t,"msg"+(me?" me":""));log.append(b);log.scrollTop=log.scrollHeight;return b}
+function remember(){if(S.noMemory)return;S.chat=[...log.children].slice(-30).map(x=>({t:x.textContent,me:x.classList.contains("me")}));save()}
+new MutationObserver(()=>{if(!waiting)return;const t=$("say").textContent;if(t=="بفكر…")return;waiting.textContent=t;log.scrollTop=log.scrollHeight;clearTimeout(keepChat);keepChat=setTimeout(remember,1200)}).observe($("say"),{childList:true,characterData:true,subtree:true});
+function answer(t){talk(t);bubble(t);remember()}
+function confirmIt(q,run){pending=run;answer(q);yes.replaceChildren(mk("✅ أيوه",()=>ask("أيوه")),mk("❌ لا",()=>ask("لا")))}
+const norm=q=>q.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[\u064B-\u0652]/g,"").replace(/[أإآ]/g,"ا");
+function when(q){const d=new Date();let date="",time="";const wd=["الاحد","الاتنين","التلات","الاربع","الخميس","الجمعة","السبت"].findIndex(x=>q.includes(x));
+if(/بعد بكر/.test(q))d.setDate(d.getDate()+2);else if(/بكر[ةه]/.test(q))d.setDate(d.getDate()+1);else if(wd>=0)d.setDate(d.getDate()+((wd-d.getDay()+7)%7||7));
+if(/بكر[ةه]|النهارد[ةه]/.test(q)||wd>=0)date=d.toLocaleDateString("en-CA");
+const m=q.match(/الساع[ةه]\s*(\d{1,2})(?::(\d\d))?/);if(m){let h=+m[1];const am=/صبح|صباح/.test(q),pm=/ليل|مساء|العصر|الضهر|المغرب/.test(q);if(h<12&&(pm||(!am&&h<8)))h+=12;if(h==12&&am)h=0;if(h<24&&+(m[2]||0)<60)time=String(h).padStart(2,"0")+":"+(m[2]||"00")}return{date,time}}
+const strip=q=>q.replace(/^(ضيف|اضيف|زود|فكرني|عدل|غير|علم|خلصت)\S*/,"").replace(/الساع[ةه]\s*\d{1,2}(:\d\d)?/,"").replace(/بعد بكر[ةه]|بكر[ةه]|النهارد[ةه]|الصبح|صباحا|بالليل|مساء|العصر|الضهر|المغرب|يوم (الاحد|الاتنين|التلات|الاربع|الخميس|الجمعة|السبت)|ميعاد|معاد|المهمة|مهمة|انها خلصت|خلصت|(^| )(ان|انها|ب|ل|خليه|خليها)(?= |$)/g," ").replace(/\s+/g," ").trim();
+function find(q){const open=S.tasks.filter(t=>!t.done),words=strip(q).split(" ").filter(w=>w.length>2),m=open.filter(t=>words.some(w=>norm(t.kind+" "+t.text+" "+(t.sub||"")).includes(w)));
+if(m.length==1||(!words.length&&open.length==1))return m[0]||open[0];answer(open.length?"تقصد أنهي مهمة؟ اكتب اسمها:\n"+open.map(t=>"• "+t.text).join("\n"):"مفيش مهام مفتوحة");return null}
+const info=(d,t)=>(d||"من غير تاريخ")+(t?" الساعة "+t:"");
+function command(raw){const q=norm(raw).trim();
+if(pending){const run=pending;pending=null;yes.replaceChildren();if(/^(ايوه|اه|تمام|اكيد|ماشي)/.test(q)){run();save();answer("تم ✅")}else answer("ماشي، لغيتها");return true}
+if(/^(وريني|اعرض)|جدول النهارد|عليا ايه/.test(q)){const d=today(),a=[...S.lessons.filter(l=>l.day==new Date().getDay()).map(l=>"درس "+(l.sub||"")+" "+l.time),...S.tasks.filter(t=>!t.done&&(!t.date||t.date<=d)).map(t=>t.kind+": "+t.text+(t.time?" "+t.time:""))];answer(a.length?"جدول النهارده:\n• "+a.join("\n• "):"النهارده فاضي");return true}
+const w=when(q);
+if(/^(ضيف|اضيف|زود|فكرني)/.test(q)){const text=strip(q);if(!text||text=="الموعد"){answer("أفكرك بإيه وإمتى؟ مثلاً: فكرني مذاكرة رياضة بكرة الساعة 6");return true}const date=w.date||(w.time?today():"");
+confirmIt("أضيف «"+text+"» "+info(date,w.time)+"؟",()=>S.tasks.push({kind:"مهمة",sub:"",text,date,time:w.time,done:false}));return true}
+if(/^(عدل|غير)/.test(q)){const t=find(q);if(!t)return true;if(!w.date&&!w.time){answer("قولي الميعاد الجديد، مثلاً: عدل "+t.text+" بكرة الساعة 7");return true}
+const date=w.date||t.date||today(),time=w.time||t.time||"";confirmIt("أخلي «"+t.text+"» "+info(date,time)+"؟",()=>{Object.assign(t,{date,time,rang:""})});return true}
+if(/^(علم|خلصت)|انها خلصت/.test(q)){const t=find(q);if(!t)return true;confirmIt("أعلّم «"+t.text+"» إنها خلصت؟",()=>{t.done=true;t.on=today();if(!t.paid){t.paid=1;earn(5,15)}});return true}
+return false}
+const ask0=ask;ask=async text=>{if(!onChat)return ask0(text);waiting=null;bubble(text,true);if(command(text))return;waiting=bubble("…");await ask0(text)};
+function setSize(){const s=$("stage");s.hidden=holo==2;s.classList.toggle("lg",holo==1)}
+bar.append(mk("👁️ إظهار/إخفاء",()=>{holo=holo==2?0:2;setSize()}),mk("🔍 كبّر/صغّر",()=>{holo=holo==1?0:1;setSize()}),mk("🧹 امسح المحادثة",()=>{log.replaceChildren();S.chat=[];hist=[];save()}));
+const mem=el("label"," افتكر المحادثة"),box=el("input","");box.type="checkbox";box.style.width="auto";mem.prepend(box);box.onchange=()=>{S.noMemory=!box.checked;if(S.noMemory)S.chat=[];save()};
+const sec=document.querySelector('[data-t="الشات"]'),sendRow=el("div","","g");sendRow.append($("send"),mic);sec.prepend(bar,log,yes,$("msg"),sendRow);sec.append(mem);
+$("msg").onkeydown=e=>{if(e.key=="Enter")$("send").click()};
+const tab2=tab;tab=n=>{onChat=n=="الشات";tab2(n);if(!onChat||!S)return;$("say").hidden=true;$("rooms").hidden=true;$("stage").className="holo";$("stage").hidden=false;setSize();box.checked=!S.noMemory;
+if(!log.children.length){for(const m of chat())bubble(m.t,m.me);if(!log.children.length)bubble("أنا معاك! جرّب: ضيف مذاكرة بكرة الساعة 6")}};
+setInterval(()=>{if(!S||!S.pet)return;const now=new Date().toTimeString().slice(0,5);for(const t of S.tasks)if(!t.done&&t.time&&t.date==today()&&t.time<=now&&t.rang!=t.date+t.time){t.rang=t.date+t.time;save();talk("⏰ فاكر؟ "+t.text);if(onChat)bubble("⏰ "+t.text);if(window.Notification?.permission=="granted")navigator.serviceWorker?.ready.then(r=>r.showNotification(S.name+" بيفكرك",{body:t.text})).catch(()=>{})}},20000);
+setInterval(()=>{if(!onChat)return;const s=$("stage"),speaking=!!window.speechSynthesis?.speaking,listen=mic.textContent.startsWith("🔴"),think=$("say").textContent=="بفكر…";
+s.classList.toggle("think",think);s.classList.toggle("listen",listen);s.dataset.st=listen?"🎤 بسمعك":think?"💭 بفكر":speaking?"🗣️ بتكلم":"✨ مستنيك";
+const svg=$("pet").querySelector("svg .all");let m=$("pet").querySelector(".lips");if(speaking){if(svg&&!m){m=document.createElementNS("http://www.w3.org/2000/svg","ellipse");for(const[k,v]of Object.entries({class:"chew lips",cx:100,cy:130,rx:10,ry:8,fill:"#7a2633"}))m.setAttribute(k,v);svg.append(m)}if(S.pet=="🐶"&&Date.now()>actUntil)anim("Yes",700)}else m?.remove()},300);
+[["💖",4,30],["⭐",88,48],["🎮",84,72],["✨",8,58],["💬",90,28]].forEach(([e,x,y],i)=>{const d=el("span",e,"deco");d.style.left=x+"%";d.style.top=y+"%";d.style.animationDelay=i*.4+"s";$("stage").append(d)});
+const hi=el("button","💬 يلا ندردش سوا");hi.type="button";hi.id="hi";hi.onclick=()=>tab("الشات");$("stage").append(hi);
+const d3=el("button","");d3.type="button";const label=()=>d3.textContent=S?.d3?"🐶 الكلب: 3D (دوس للكرتوني)":"🐶 الكلب: كرتوني (دوس للـ3D)";d3.onclick=()=>{S.d3=!S.d3;label();save()};queueMicrotask(()=>document.querySelector('[data-t="الإعدادات"]').append(d3));$("topbell").addEventListener("click",label);dock.lastElementChild.addEventListener("click",label);
 if(window.claude)claude.use("sample").then(x=>ai=x);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
