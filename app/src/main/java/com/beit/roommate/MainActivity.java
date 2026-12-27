@@ -46,14 +46,28 @@ public class MainActivity extends Activity {
       prefs().edit().putBoolean("on", true).apply();
       restart();
     });
-    button("👕 غيّر لبسه", 0xff6f4e37, () -> { prefs().edit().putInt("fit", (prefs().getInt("fit", 0) + 1) % 6).apply(); preview.invalidate(); });
+    button("👕 غيّر لبسه", 0xff6f4e37, () -> { prefs().edit().putInt("fit", (prefs().getInt("fit", 0) + 1) % Math.min(6, 3 + prefs().getInt("points", 0) / 2)).apply(); preview.invalidate(); });
     button("🔍 غيّر حجمه", 0xff6f4e37, () -> {
       prefs().edit().putInt("size", (prefs().getInt("size", 1) + 1) % 3).apply();
       Toast.makeText(this, new String[]{"صغير", "وسط", "كبير"}[prefs().getInt("size", 1)], Toast.LENGTH_SHORT).show();
       if (prefs().getBoolean("on", false) && Settings.canDrawOverlays(this)) restart();
     });
+    button("📚 ذاكر معايا 25 دقيقة", 0xff2e6f57, () -> say("يلا على المكتب", prefs().edit().putLong("studyEnd", System.currentTimeMillis() + 25 * 60000L)));
+    button("🤫 وضع هادي (شغّل/اقفل)", 0xff3d4a73, () -> { boolean q = !prefs().getBoolean("quiet", false); say(q ? "الهادي شغال" : "الهادي اتقفل", prefs().edit().putBoolean("quiet", q)); });
+    button("🍕 أكّله", 0xff6f4e37, () -> say("بالهنا", prefs().edit().putLong("fed", System.currentTimeMillis())));
+    button("💧 تذكير المية (شغّل/اقفل)", 0xff3d4a73, () -> { boolean w = !prefs().getBoolean("water", true); say(w ? "هفكرك تشرب" : "اتقفل", prefs().edit().putBoolean("water", w)); });
+    EditText what = new EditText(this), mins = new EditText(this);
+    what.setHint("فكرني بإيه؟"); mins.setHint("بعد كام دقيقة؟"); mins.setInputType(2);
+    for (EditText e : new EditText[]{what, mins}) { e.setTextColor(Color.WHITE); e.setHintTextColor(Color.GRAY); box.addView(e); }
+    button("🔔 فكرني", 0xff2e6f57, () -> {
+      String m = mins.getText().toString();
+      if (!m.matches("[0-9]{1,4}") || what.length() == 0) { Toast.makeText(this, "اكتب الحاجة وعدد الدقايق", Toast.LENGTH_SHORT).show(); return; }
+      say("ماشي", prefs().edit().putString("remind", what.getText().toString()).putLong("remindAt", System.currentTimeMillis() + Integer.parseInt(m) * 60000L));
+    });
     button("⏹️ وقّفه", 0xff4a3a30, () -> { prefs().edit().putBoolean("on", false).apply(); stopService(new Intent(this, PetService.class)); });
   }
+
+  void say(String msg, SharedPreferences.Editor e) { e.apply(); Toast.makeText(this, msg, Toast.LENGTH_SHORT).show(); }
 
   void restart() {
     stopService(new Intent(this, PetService.class));
