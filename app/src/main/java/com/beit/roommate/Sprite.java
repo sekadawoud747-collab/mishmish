@@ -5,7 +5,7 @@ import android.graphics.Paint;
 
 /* loaded from: classes2.dex */
 final class Sprite {
-    static final int[] SHIRTS = {-1812690, -13728085, -12864909, -8696157, -809198, -14865564};
+    static final int[] SHIRTS = {-1812690, -13728085, -12864909, -8696157, -809198, -14865564, 0xfff06292, 0xffba68c8, 0xff7e57c2, 0xff29b6f6, 0xff26a69a, 0xff9ccc65, 0xffffee58, 0xffff7043, 0xff8d6e63, 0xffeeeeee, 0xff455a64, 0xffb71c1c};
     static final String[] BODY = {"....KKKKKKKK....", "...KHHHHHHHHK...", "..KHHHHHHHHHHK..", "..KHHHSSSSHHHK..", "..KHSSSSSSSSHK..", "..KSSWESSWESSK..", "..KSSEESSEESSK..", "..KSCSSSSSSCSK..", "...KSSSMMSSSK...", "....KKSSSSKK....", "...KTTTWWTTTK...", "..KTTTTTTTTTTK..", ".KTtTTTTTTTTtTK.", ".KSKtTTTTTTtKSK.", ".KSKtTTTTTTtKSK.", "..K.KttttttK.K.."};
     static final String[][] LEGS = {new String[]{"....KPPPPPPK....", "....KPPKKPPK....", "....KPPKKPPK....", "....KPPK.KPPK...", "...KBBBK.KBBBK..", "...KKKKK.KKKKK.."}, new String[]{"....KPPPPPPK....", "....KPPKKPPK....", "...KBBBKKPPK....", "...KKKKKKPPK....", ".........KBBBK..", ".........KKKKK.."}};
 

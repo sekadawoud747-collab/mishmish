@@ -14,6 +14,7 @@ final class Extras {
     final View cat;
     View ball;
     boolean thrown;
+    float vx, vy, lx, ly;
     final WindowManager.LayoutParams cl;
     WindowManager.LayoutParams bl;
     final Paint p = new Paint();
@@ -53,12 +54,17 @@ final class Extras {
 
     void tick() {
         int tx = Math.max(0, s.lp.x - s.px * 10), ty = s.lp.y + s.px * 23;
+        if (s.friend != null && s.t < s.sceneUntil && s.scene == 2) {
+            tx = s.flp.x + s.px * 24;
+            ty = s.flp.y + s.px * 23;
+        }
+        if (ball != null && (Math.abs(vx) > 1 || Math.abs(vy) > 1)) roll();
         cl.x += (tx - cl.x) / 8;
         cl.y += (ty - cl.y) / 8;
         s.wm.updateViewLayout(cat, cl);
         cat.invalidate();
         if (s.prefs().getBoolean("ball", false) && ball == null && s.study == 0) addBall();
-        if (ball != null && thrown && Math.abs(s.gx - s.lp.x) <= s.px * 2 && Math.abs(s.gy - s.lp.y) <= s.px * 2) {
+        if (ball != null && thrown && Math.abs(vx) <= 1 && Math.abs(vy) <= 1 && Math.abs(s.gx - s.lp.x) <= s.px * 2 && Math.abs(s.gy - s.lp.y) <= s.px * 2) {
             removeBall();
             s.say("مسكتها!", 30);
         }
@@ -78,19 +84,48 @@ final class Extras {
         bl.y = s.sh / 4;
         thrown = false;
         ball.setOnTouchListener((v, e) -> {
-            bl.x = (int) e.getRawX() - s.px * 5;
-            bl.y = (int) e.getRawY() - s.px * 5;
-            s.wm.updateViewLayout(ball, bl);
-            if (e.getAction() == MotionEvent.ACTION_UP) {
+            float x = e.getRawX(), y = e.getRawY();
+            if (e.getAction() == MotionEvent.ACTION_DOWN) {
+                vx = vy = 0;
+                lx = x;
+                ly = y;
+                thrown = false;
+            } else if (e.getAction() == MotionEvent.ACTION_MOVE) {
+                vx = (x - lx) * 2;
+                vy = (y - ly) * 2;
+                lx = x;
+                ly = y;
+                bl.x = (int) x - s.px * 5;
+                bl.y = (int) y - s.px * 5;
+                s.wm.updateViewLayout(ball, bl);
+            } else {
+                if (Math.abs(vx) < 10 && Math.abs(vy) < 10) {
+                    vx = (float) (Math.random() - 0.5) * s.sw / 4;
+                    vy = (float) (Math.random() - 0.5) * s.sh / 6;
+                }
                 thrown = true;
                 s.sleep = false;
-                s.gx = Math.max(0, bl.x - s.px * 9);
-                s.gy = Math.max(0, bl.y - s.px * 22);
             }
             return true;
         });
         s.wm.addView(ball, bl);
         s.say("ارميها وأنا أجيبها", 30);
+    }
+
+    /** Ten steps a second: move, bounce off the screen edges and slow down. */
+    void roll() {
+        int maxX = s.sw - s.px * 10, maxY = s.sh - s.px * 20;
+        bl.x += (int) vx;
+        bl.y += (int) vy;
+        if (bl.x < 0 || bl.x > maxX) vx = -vx;
+        if (bl.y < 0 || bl.y > maxY) vy = -vy;
+        bl.x = Math.max(0, Math.min(maxX, bl.x));
+        bl.y = Math.max(0, Math.min(maxY, bl.y));
+        vx *= 0.9f;
+        vy *= 0.9f;
+        s.wm.updateViewLayout(ball, bl);
+        s.gx = Math.max(0, bl.x - s.px * 9);
+        s.gy = Math.max(0, bl.y - s.px * 22);
     }
 
     void removeBall() {

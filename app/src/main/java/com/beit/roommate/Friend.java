@@ -24,6 +24,24 @@ final class Friend extends View {
         int style = (t / 70) % styles;
         float cx = px * 14, x = px * 6, y = px * 11;
         if (scene >= 0) {
+            if (scene >= 2) {
+                c.save();
+                c.clipRect(0, 0, px * 28, px * 31);
+                Sprite.draw(c, p, x, y + 4 * px, px, scene == 2 ? 9 : 13, 0);
+                c.restore();
+                p.setColor(0xff3d4a73);
+                c.drawRoundRect(px * 6, px * 30, px * 22, px * 34, px * 2, px * 2, p);
+                if (scene == 3) {
+                    p.setColor(0xffffffff);
+                    c.drawRect(px * 9, px * 26, px * 19, px * 31, p);
+                    p.setColor(0xffa23b12);
+                    c.drawRect(px * 13.5f, px * 26, px * 14.5f, px * 31, p);
+                } else {
+                    p.setColor(0xffff3b6b);
+                    c.drawCircle(px * (23 + (t / 4 % 3)), px * 32, px * 1.5f, p);
+                }
+                return;
+            }
             Sprite.draw(c, p, x, y, px, 2, 0);
             if (scene == 0) {
                 float k = (t % 10) / 10f;

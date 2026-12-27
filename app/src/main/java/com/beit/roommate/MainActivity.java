@@ -15,6 +15,7 @@ public class MainActivity extends Activity {
   SharedPreferences prefs() { return getSharedPreferences("pet", MODE_PRIVATE); }
 
   LinearLayout row;
+  int icons;
 
   GradientDrawable shape(int color) {
     GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(dp(22)); return g;
@@ -27,11 +28,13 @@ public class MainActivity extends Activity {
       box.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
     int cut = text.indexOf(' ');
-    android.text.SpannableString label = new android.text.SpannableString(text.substring(0, cut) + "\n" + text.substring(cut + 1));
-    label.setSpan(new android.text.style.AbsoluteSizeSpan(36, true), 0, cut, 0);
-    TextView card = new TextView(this); card.setText(label); card.setTextSize(16); card.setTextColor(0xff3d2415);
-    card.setTypeface(Typeface.DEFAULT_BOLD); card.setGravity(Gravity.CENTER); card.setBackground(shape(Color.WHITE));
-    card.setElevation(dp(4)); card.setPadding(dp(8), dp(14), dp(8), dp(14)); card.setMinHeight(dp(128));
+    LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
+    card.setGravity(Gravity.CENTER_HORIZONTAL); card.setBackground(shape(Color.WHITE));
+    card.setElevation(dp(5)); card.setPadding(dp(8), dp(16), dp(8), dp(14)); card.setMinimumHeight(dp(128));
+    card.addView(new Icon(this, icons++), new LinearLayout.LayoutParams(dp(58), dp(58)));
+    TextView label = new TextView(this); label.setText(text.substring(cut + 1)); label.setTextSize(15); label.setTextColor(0xff3d2415);
+    label.setTypeface(Typeface.DEFAULT_BOLD); label.setGravity(Gravity.CENTER); label.setPadding(0, dp(10), 0, 0);
+    card.addView(label, new LinearLayout.LayoutParams(-1, -2));
     card.setOnClickListener(v -> r.run());
     LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(dp(8), dp(8), dp(8), dp(8));
     row.addView(card, p);
@@ -75,7 +78,7 @@ public class MainActivity extends Activity {
       restart();
     });
     section("الشكل");
-    button("👕 غيّر لبسه", 0xff6f4e37, () -> { prefs().edit().putInt("fit", (prefs().getInt("fit", 0) + 1) % Math.min(6, 3 + prefs().getInt("points", 0) / 2)).apply(); preview.invalidate(); });
+    button("👕 غيّر لبسه", 0xff6f4e37, () -> { prefs().edit().putInt("fit", (prefs().getInt("fit", 0) + 1) % Sprite.SHIRTS.length).apply(); preview.invalidate(); });
     button("🔍 غيّر حجمه", 0xff6f4e37, () -> {
       prefs().edit().putInt("size", (prefs().getInt("size", 1) + 1) % 3).apply();
       Toast.makeText(this, new String[]{"صغير", "وسط", "كبير"}[prefs().getInt("size", 1)], Toast.LENGTH_SHORT).show();
@@ -100,7 +103,7 @@ public class MainActivity extends Activity {
     button("👓 نضارة", 0xff6f4e37, () -> { prefs().edit().putBoolean("glasses", !prefs().getBoolean("glasses", false)).apply(); preview.invalidate(); });
     button("🔊 الصوت (شغّل/اكتم)", 0xff3d4a73, () -> { boolean m = !prefs().getBoolean("mute", false); say(m ? "اتكتم الصوت" : "الصوت اشتغل", prefs().edit().putBoolean("mute", m)); });
     button("🕌 مدينة الصلاة ومواعيدها", 0xff2e6f57, () -> {
-      int city = (prefs().getInt("city", -1) + 1) % Prayer.CITIES.length;
+      int city = (prefs().getInt("city", 0) + 1) % Prayer.CITIES.length;
       prefs().edit().putInt("city", city).apply();
       Toast.makeText(this, Prayer.list(city), Toast.LENGTH_LONG).show();
     });

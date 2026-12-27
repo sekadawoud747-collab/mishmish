@@ -45,15 +45,20 @@ public class PetService extends Service {
     int askUntil;
     int angryUntil;
     int heartUntil;
-    android.media.ToneGenerator tone;
+    android.speech.tts.TextToSpeech tts;
 
-    void beep() {
+    void speak(String text) {
         if (prefs().getBoolean("mute", false)) return;
-        try {
-            if (tone == null) tone = new android.media.ToneGenerator(AudioManager.STREAM_NOTIFICATION, 40);
-            tone.startTone(t < angryUntil ? android.media.ToneGenerator.TONE_PROP_NACK : android.media.ToneGenerator.TONE_PROP_BEEP, 120);
-        } catch (RuntimeException e) {
-            tone = null;
+        if (tts == null) {
+            tts = new android.speech.tts.TextToSpeech(this, status -> {
+                if (status != 0) return;
+                tts.setLanguage(new java.util.Locale("ar"));
+                tts.setPitch(1.4f);
+                tts.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION).build());
+                tts.speak(text, 0, null, "pet");
+            });
+        } else {
+            tts.speak(text, 0, null, "pet");
         }
     }
     int sceneUntil;
@@ -65,7 +70,8 @@ public class PetService extends Service {
         "منور الدنيا", "ضحكتك حلوة على فكرة", "خد نفس عميق", "افرد ضهرك يا بطل", "ريح عينك شوية", "يومك عامل إزاي؟",
         "أنا في ضهرك", "خطوة خطوة وهتوصل", "ما تضغطش على نفسك", "فخور بيك", "كلمت حد بتحبه النهارده؟", "شغل أغنية ونرقص",
         "نفسي في كشري", "القطة دي بتغيظني", "تعالى نرتب يومنا", "سيب الموبايل شوية", "إنت جدع والله", "لو تعبت ارتاح وكمل",
-        "عملت إيه حلو النهارده؟", "أنا زهقان، كلمني", "كوباية مية وتبقى فل", "اللي فات مات، ركز في الجاي", "يلا بينا نخلص اللي ورانا", "بحب القعدة معاك"};
+        "عملت إيه حلو النهارده؟", "أنا زهقان، كلمني", "كوباية مية وتبقى فل", "اللي فات مات، ركز في الجاي", "يلا بينا نخلص اللي ورانا", "بحب القعدة معاك",
+        "الحمد لله على كل حال", "صلي على النبي", "سبحان الله وبحمده", "استغفر الله العظيم", "لا حول ولا قوة إلا بالله", "ربنا يوفقك", "ربنا يريح بالك", "يومك كله خير", "المنوفية منورة", "أجدع ناس أهل المنوفية", "فين الشاي؟", "كوباية شاي بالنعناع دلوقتي", "نفسي في محشي", "الملوخية لا يعلى عليها", "طعمية سخنة على الصبح", "مين قال فسيخ؟", "أنا جنبك أهو", "مفيش حاجة صعبة على ربنا", "الصبر حلو", "اللي جاي أحلى", "كل تعب وله آخر", "النجاح محتاج نفس طويل", "صفحة ورا صفحة والكتاب يخلص", "ابدأ بالسهل الأول", "راحة صغيرة مش عيب", "النوم بدري نعمة", "المية يا جماعة", "الضحكة دي ليها وحشة", "مين زعلك وأنا أزعله؟", "سرك في بير", "احكي لي حكاية", "أنا بحب الرغي", "تعرف إني شاطر في الرقص؟", "التنورة دي فن", "القطة دي دلوعة", "القطة أكلت الأكل بتاعي", "صاحبي ده مجنون رسمي", "السرير بينادي عليا", "خمسة كمان وأصحى", "الدنيا حر ولا أنا؟", "الشتا عايز بطانية", "ريحة المطر تجنن", "نفسي أشوف البحر", "يلا رحلة يوم الجمعة", "الجمعة دي عيلة وأكل", "كلم ماما وقول لها وحشتيني", "بر الوالدين بركة", "الصاحب الجدع كنز", "ابتسم، الابتسامة صدقة", "كلمة حلوة تفرق", "ما تقارنش نفسك بحد", "إنت مميز بطريقتك", "الغلط بيعلم", "جرب تاني، مش عيب", "كله هيعدي", "قلبي معاك", "أنا مبسوط إني هنا", "شكلك قمر النهارده", "الشاشة دي ملعبي", "ماتقفلنيش، لسه بدري", "أنا مش بتاع مشاكل بس بحب الخناق", "هات حضن", "لو زهقت احدف الكورة", "غير لي لون اللبس", "اللبس الجديد هياكل منك حتة", "عامل دماغ رايقة", "روق وابتسم", "الدنيا أبسط من كده", "أحلى حاجة راحة البال", "متنساش أذكارك", "ركعتين يريحوا القلب", "اقرأ صفحة قرآن", "خليك فاكر إنك قدها", "يا رب يسرها", "بكرة أحلى"};
     int px;
     int sayUntil;
     int sh;
@@ -86,7 +92,7 @@ public class PetService extends Service {
             PetService.this.t++;
             if (PetService.this.t % 10 == 1) {
                 PetService.this.measure();
-                PetService.this.music = ((AudioManager) PetService.this.getSystemService(AudioManager.class)).isMusicActive();
+                PetService.this.music = ((AudioManager) PetService.this.getSystemService(AudioManager.class)).isMusicActive() && (PetService.this.tts == null || !PetService.this.tts.isSpeaking());
                 Intent b = PetService.this.registerReceiver(null, new IntentFilter("android.intent.action.BATTERY_CHANGED"));
                 PetService.this.hot = b != null && b.getIntExtra("temperature", 0) > 390;
             }
@@ -96,7 +102,7 @@ public class PetService extends Service {
             }
             PetService.this.checkStudy();
             PetService.this.care();
-            boolean busy = PetService.this.sad || PetService.this.t < PetService.this.sceneUntil || PetService.this.study != 0 || PetService.this.sleep || PetService.this.drag || PetService.this.t < PetService.this.koUntil || PetService.this.t < PetService.this.shootUntil || PetService.this.shootAt > 0;
+            boolean busy = PetService.this.sad || (PetService.this.t < PetService.this.sceneUntil && PetService.this.scene < 2) || PetService.this.study != 0 || PetService.this.sleep || PetService.this.drag || PetService.this.t < PetService.this.koUntil || PetService.this.t < PetService.this.shootUntil || PetService.this.shootAt > 0;
             if (!busy && PetService.this.t > PetService.this.sayUntil && !PetService.this.prefs().getBoolean("quiet", false) && Math.random() < 0.006d) {
                 String who = PetService.this.prefs().getString("name", "");
                 PetService.this.talk(CHAT[(int) (Math.random() * CHAT.length)] + (who.isEmpty() || Math.random() < 0.5 ? "" : " يا " + who));
@@ -107,7 +113,7 @@ public class PetService extends Service {
                     PetService.this.talk("يلا نرقص");
                 }
                 if (Math.random() < 8.0E-4d) {
-                    PetService.this.prefs().edit().putInt("fit", (PetService.this.prefs().getInt("fit", 0) + 1) % 6).apply();
+                    PetService.this.prefs().edit().putInt("fit", (PetService.this.prefs().getInt("fit", 0) + 1) % Sprite.SHIRTS.length).apply();
                     PetService.this.talk("إيه رأيك في اللبس ده؟");
                 }
                 int dx = PetService.this.gx - PetService.this.lp.x;
@@ -253,8 +259,8 @@ public class PetService extends Service {
     }
 
     void talk(String s) {
-        beep();
         this.say = Fem.of(s);
+        speak(this.say);
         this.sayUntil = this.t + 20;
     }
 
@@ -287,8 +293,8 @@ public class PetService extends Service {
     }
 
     void say(String s, int ticks) {
-        if (ticks > 1) beep();
         say = Fem.of(s);
+        if (ticks > 1) speak(say);
         sayUntil = t + ticks;
     }
 
@@ -353,10 +359,10 @@ public class PetService extends Service {
             }
         } else if (sad && t % 300 == 0) {
             say("جعان.. أكلني من التطبيق", 50);
-        } else if (!quiet && !sad && t > danceUntil && t > sceneUntil && Math.random() < 0.001d) {
-            scene = Math.random() < 0.5 ? 0 : 1;
-            sceneUntil = t + 100;
-            say(scene == 0 ? "تعالى نلعب كورة" : "كوبايتين شاي وظبطنا", 40);
+        } else if (!quiet && !sad && t > danceUntil && t > sceneUntil && Math.random() < 0.004d) {
+            scene = (int) (Math.random() * 4);
+            sceneUntil = t + 200;
+            say(new String[]{"تعالى نلعب كورة", "كوبايتين شاي وظبطنا", "صاحبي بيلعب مع القطة", "صاحبي بيقرا، هدوء"}[scene], 40);
         }
     }
 
@@ -385,6 +391,10 @@ public class PetService extends Service {
         }
         flp.x = lp.x + px * 48 <= sw ? lp.x + px * 20 : lp.x - px * 20;
         flp.y = lp.y;
+        if (!dancing && scene >= 2) {
+            flp.x = 0;
+            flp.y = sh - px * 55;
+        }
         friend.t = t;
         friend.scene = dancing ? -1 : scene;
         friend.styles = prefs().getInt("points", 0) >= 3 ? 4 : 3;
@@ -407,7 +417,13 @@ public class PetService extends Service {
             talk("آه يا دماغي");
             return;
         }
-        int mood = (int) (Math.random() * 3);
+        int mood = (int) (Math.random() * 4);
+        if (mood == 3) {
+            String[] love = {"وأنا بحبك برضه ♥", "اضرب براحتك، بحبك", "إيدك خفيفة زي قلبك", "زعلان منك.. بس بحبك", "عايز حضن مش ضرب"};
+            heartUntil = t + 30;
+            say(love[(int) (Math.random() * love.length)], 30);
+            return;
+        }
         if (mood == 0 && this.t > this.cool) {
             this.shootAt = this.t + 8;
             talk("طب استنى عليا!");
@@ -646,7 +662,7 @@ public class PetService extends Service {
         if (this.extras != null) {
             this.extras.remove();
         }
-        if (this.tone != null) this.tone.release();
+        if (this.tts != null) this.tts.shutdown();
         if (this.friend != null) {
             this.wm.removeView(this.friend);
         }

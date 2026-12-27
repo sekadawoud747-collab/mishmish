@@ -5,8 +5,8 @@ import java.util.TimeZone;
 
 /** Offline prayer times using the Egyptian General Authority angles (Fajr 19.5, Isha 17.5). */
 final class Prayer {
-    static final String[] CITIES = {"القاهرة", "الإسكندرية", "المنصورة", "طنطا", "بورسعيد", "أسيوط", "أسوان", "إيقاف"};
-    static final double[][] POS = {{30.04, 31.24}, {31.20, 29.92}, {31.04, 31.38}, {30.79, 31.00}, {31.27, 32.30}, {27.18, 31.18}, {24.09, 32.90}};
+    static final String[] CITIES = {"المنوفية", "القاهرة", "الإسكندرية", "المنصورة", "طنطا", "بورسعيد", "أسيوط", "أسوان", "إيقاف"};
+    static final double[][] POS = {{30.55, 31.01}, {30.04, 31.24}, {31.20, 29.92}, {31.04, 31.38}, {30.79, 31.00}, {31.27, 32.30}, {27.18, 31.18}, {24.09, 32.90}};
     static final String[] NAMES = {"الفجر", "الظهر", "العصر", "المغرب", "العشاء"};
 
     /** Today's five times as minutes after midnight, in the phone's time zone. */
