@@ -14,29 +14,57 @@ public class MainActivity extends Activity {
   int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
   SharedPreferences prefs() { return getSharedPreferences("pet", MODE_PRIVATE); }
 
+  LinearLayout row;
+
+  GradientDrawable shape(int color) {
+    GradientDrawable g = new GradientDrawable(); g.setColor(color); g.setCornerRadius(dp(22)); return g;
+  }
+
+  /** A white card, two per row: the emoji on top and the label under it. */
   void button(String text, int color, Runnable r) {
-    Button b = new Button(this); b.setText(text); b.setTextSize(18); b.setTextColor(Color.WHITE); b.setAllCaps(false);
-    GradientDrawable bg = new GradientDrawable(); bg.setColor(color); bg.setCornerRadius(dp(18)); b.setBackground(bg);
-    b.setOnClickListener(v -> r.run());
-    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, dp(58)); p.topMargin = dp(12); box.addView(b, p);
+    if (row == null || row.getChildCount() == 2) {
+      row = new LinearLayout(this); row.setWeightSum(2);
+      box.addView(row, new LinearLayout.LayoutParams(-1, -2));
+    }
+    int cut = text.indexOf(' ');
+    android.text.SpannableString label = new android.text.SpannableString(text.substring(0, cut) + "\n" + text.substring(cut + 1));
+    label.setSpan(new android.text.style.AbsoluteSizeSpan(36, true), 0, cut, 0);
+    TextView card = new TextView(this); card.setText(label); card.setTextSize(16); card.setTextColor(0xff3d2415);
+    card.setTypeface(Typeface.DEFAULT_BOLD); card.setGravity(Gravity.CENTER); card.setBackground(shape(Color.WHITE));
+    card.setElevation(dp(4)); card.setPadding(dp(8), dp(14), dp(8), dp(14)); card.setMinHeight(dp(128));
+    card.setOnClickListener(v -> r.run());
+    LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1); p.setMargins(dp(8), dp(8), dp(8), dp(8));
+    row.addView(card, p);
+  }
+
+  void section(String title) {
+    TextView t = new TextView(this); t.setText(title); t.setTextSize(20); t.setTextColor(0xff3d2415);
+    t.setTypeface(Typeface.DEFAULT_BOLD); t.setPadding(dp(8), dp(18), dp(8), dp(4));
+    box.addView(t);
+    row = null;
   }
 
   @Override protected void onCreate(Bundle s) {
     super.onCreate(s);
-    box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(24), dp(48), dp(24), dp(32));
-    ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(0xff1f140d); scroll.setFillViewport(true); scroll.addView(box);
+    box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(12), dp(12), dp(12), dp(32)); box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+    ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(0xfffbf3e6); scroll.setFillViewport(true); scroll.addView(box);
     setContentView(scroll);
     TextView title = new TextView(this); title.setText("صاحبي"); title.setTextSize(32); title.setTextColor(0xfff3e6d3); title.setGravity(Gravity.CENTER);
-    box.addView(title);
+    LinearLayout header = new LinearLayout(this); header.setOrientation(LinearLayout.VERTICAL);
+    header.setBackground(shape(0xff3d2415)); header.setPadding(dp(16), dp(20), dp(16), dp(8));
+    box.addView(header);
+    header.addView(title);
     preview = new View(this) {
       final Paint p = new Paint();
       @Override protected void onDraw(Canvas c) {
         float cell = getHeight() / 26f;
+        Sprite.load(prefs());
         Sprite.draw(c, p, getWidth() / 2f - 8 * cell, 2 * cell, cell, prefs().getInt("fit", 0), 0);
       }
     };
-    box.addView(preview, new LinearLayout.LayoutParams(-1, dp(240)));
+    header.addView(preview, new LinearLayout.LayoutParams(-1, dp(240)));
     if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+    section("صاحبي");
     button("▶️ شغّل صاحبي", 0xffe4572e, () -> {
       if (!Settings.canDrawOverlays(this)) {
         startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
@@ -46,21 +74,42 @@ public class MainActivity extends Activity {
       prefs().edit().putBoolean("on", true).apply();
       restart();
     });
+    section("الشكل");
     button("👕 غيّر لبسه", 0xff6f4e37, () -> { prefs().edit().putInt("fit", (prefs().getInt("fit", 0) + 1) % Math.min(6, 3 + prefs().getInt("points", 0) / 2)).apply(); preview.invalidate(); });
     button("🔍 غيّر حجمه", 0xff6f4e37, () -> {
       prefs().edit().putInt("size", (prefs().getInt("size", 1) + 1) % 3).apply();
       Toast.makeText(this, new String[]{"صغير", "وسط", "كبير"}[prefs().getInt("size", 1)], Toast.LENGTH_SHORT).show();
       if (prefs().getBoolean("on", false) && Settings.canDrawOverlays(this)) restart();
     });
+    section("المذاكرة والعناية");
     button("📚 ذاكر معايا 25 دقيقة", 0xff2e6f57, () -> say("يلا على المكتب", prefs().edit().putLong("studyEnd", System.currentTimeMillis() + 25 * 60000L)));
     button("🤫 وضع هادي (شغّل/اقفل)", 0xff3d4a73, () -> { boolean q = !prefs().getBoolean("quiet", false); say(q ? "الهادي شغال" : "الهادي اتقفل", prefs().edit().putBoolean("quiet", q)); });
     button("🍕 أكّله", 0xff6f4e37, () -> say("بالهنا", prefs().edit().putLong("fed", System.currentTimeMillis())));
     button("💧 تذكير المية (شغّل/اقفل)", 0xff3d4a73, () -> { boolean w = !prefs().getBoolean("water", true); say(w ? "هفكرك تشرب" : "اتقفل", prefs().edit().putBoolean("water", w)); });
+    button("👦👧 ولد / بنت", 0xff6f4e37, () -> {
+      boolean g = !prefs().getBoolean("girl", false);
+      say(g ? "بقت بنت" : "بقى ولد", prefs().edit().putBoolean("girl", g));
+      preview.invalidate();
+    });
+    section("اسمك");
+    EditText name = new EditText(this);
+    name.setHint("اسمك إيه؟"); name.setText(prefs().getString("name", "")); name.setTextColor(0xff3d2415); name.setHintTextColor(Color.GRAY); box.addView(name);
+    row = null;
+    button("💾 احفظ اسمي", 0xff2e6f57, () -> say("اتشرفنا", prefs().edit().putString("name", name.getText().toString().trim())));
+    button("💇 لون الشعر", 0xff6f4e37, () -> { prefs().edit().putInt("hair", (prefs().getInt("hair", 0) + 1) % Sprite.HAIRS.length).apply(); preview.invalidate(); });
+    button("👓 نضارة", 0xff6f4e37, () -> { prefs().edit().putBoolean("glasses", !prefs().getBoolean("glasses", false)).apply(); preview.invalidate(); });
+    button("🔊 الصوت (شغّل/اكتم)", 0xff3d4a73, () -> { boolean m = !prefs().getBoolean("mute", false); say(m ? "اتكتم الصوت" : "الصوت اشتغل", prefs().edit().putBoolean("mute", m)); });
+    button("🕌 مدينة الصلاة ومواعيدها", 0xff2e6f57, () -> {
+      int city = (prefs().getInt("city", -1) + 1) % Prayer.CITIES.length;
+      prefs().edit().putInt("city", city).apply();
+      Toast.makeText(this, Prayer.list(city), Toast.LENGTH_LONG).show();
+    });
     button("⚽ ارمي الكورة", 0xff2e6f57, () -> say("دوس على الكورة وارميها", prefs().edit().putBoolean("ball", true)));
     button("📊 ذاكرت قد إيه؟", 0xff3d4a73, () -> Toast.makeText(this, Extras.report(prefs()), Toast.LENGTH_LONG).show());
+    section("فكرني");
     EditText what = new EditText(this), mins = new EditText(this);
     what.setHint("فكرني بإيه؟"); mins.setHint("بعد كام دقيقة؟"); mins.setInputType(2);
-    for (EditText e : new EditText[]{what, mins}) { e.setTextColor(Color.WHITE); e.setHintTextColor(Color.GRAY); box.addView(e); }
+    for (EditText e : new EditText[]{what, mins}) { e.setTextColor(0xff3d2415); e.setHintTextColor(Color.GRAY); box.addView(e); }
     button("🔔 فكرني", 0xff2e6f57, () -> {
       String m = mins.getText().toString();
       if (!m.matches("[0-9]{1,4}") || what.length() == 0) { Toast.makeText(this, "اكتب الحاجة وعدد الدقايق", Toast.LENGTH_SHORT).show(); return; }

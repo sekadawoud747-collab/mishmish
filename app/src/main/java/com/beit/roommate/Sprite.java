@@ -9,6 +9,34 @@ final class Sprite {
     static final String[] BODY = {"....KKKKKKKK....", "...KHHHHHHHHK...", "..KHHHHHHHHHHK..", "..KHHHSSSSHHHK..", "..KHSSSSSSSSHK..", "..KSSWESSWESSK..", "..KSSEESSEESSK..", "..KSCSSSSSSCSK..", "...KSSSMMSSSK...", "....KKSSSSKK....", "...KTTTWWTTTK...", "..KTTTTTTTTTTK..", ".KTtTTTTTTTTtTK.", ".KSKtTTTTTTtKSK.", ".KSKtTTTTTTtKSK.", "..K.KttttttK.K.."};
     static final String[][] LEGS = {new String[]{"....KPPPPPPK....", "....KPPKKPPK....", "....KPPKKPPK....", "....KPPK.KPPK...", "...KBBBK.KBBBK..", "...KKKKK.KKKKK.."}, new String[]{"....KPPPPPPK....", "....KPPKKPPK....", "...KBBBKKPPK....", "...KKKKKKPPK....", ".........KBBBK..", ".........KKKKK.."}};
 
+    static boolean girl;
+    static boolean glasses;
+    static final int[] HAIRS = {0xff4a2b1d, 0xff1b1b1b, 0xffd9a441, 0xffa23b12, 0xff6a3fb5};
+    static int hair = HAIRS[0];
+
+    static void load(android.content.SharedPreferences s) {
+        girl = s.getBoolean("girl", false);
+        glasses = s.getBoolean("glasses", false);
+        hair = HAIRS[s.getInt("hair", 0) % HAIRS.length];
+    }
+
+    static void box(Canvas c, Paint p, int color, float left, float top, float cell, int x, int y, int w, int h) {
+        p.setColor(color);
+        c.drawRect(left + x * cell, top + y * cell, left + (x + w) * cell, top + (y + h) * cell, p);
+    }
+
+    /** Long hair, a bow and a skirt drawn over the base character. */
+    static void girlExtras(Canvas c, Paint p, float left, float top, float cell) {
+        box(c, p, hair, left, top, cell, 1, 3, 2, 10);
+        box(c, p, hair, left, top, cell, 13, 3, 2, 10);
+        box(c, p, 0xffff5c8a, left, top, cell, 10, 0, 2, 2);
+        box(c, p, 0xffff5c8a, left, top, cell, 13, 0, 2, 2);
+        box(c, p, 0xffd63d6b, left, top, cell, 12, 1, 1, 1);
+        box(c, p, 0xffc0399f, left, top, cell, 4, 15, 8, 2);
+        box(c, p, 0xffc0399f, left, top, cell, 3, 17, 10, 2);
+        box(c, p, 0xffc0399f, left, top, cell, 2, 19, 12, 1);
+    }
+
     Sprite() {
     }
 
@@ -35,7 +63,7 @@ final class Sprite {
                         c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
                         break;
                     case 'H':
-                        color = -11916259;
+                        color = hair;
                         p.setColor(color);
                         c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
                         break;
@@ -77,6 +105,15 @@ final class Sprite {
                 }
             }
             y++;
+        }
+        if (girl) girlExtras(c, p, left, top, cell);
+        if (glasses) {
+            for (int gx = 4; gx <= 8; gx += 4) {
+                box(c, p, 0xff222222, left, top, cell, gx, 4, 4, 1);
+                box(c, p, 0xff222222, left, top, cell, gx, 7, 4, 1);
+                box(c, p, 0xff222222, left, top, cell, gx, 5, 1, 2);
+                box(c, p, 0xff222222, left, top, cell, gx + 3, 5, 1, 2);
+            }
         }
     }
 }

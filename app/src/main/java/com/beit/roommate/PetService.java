@@ -43,12 +43,29 @@ public class PetService extends Service {
     long lastTouch = System.currentTimeMillis();
     long brk;
     int askUntil;
+    int angryUntil;
+    int heartUntil;
+    android.media.ToneGenerator tone;
+
+    void beep() {
+        if (prefs().getBoolean("mute", false)) return;
+        try {
+            if (tone == null) tone = new android.media.ToneGenerator(AudioManager.STREAM_NOTIFICATION, 40);
+            tone.startTone(t < angryUntil ? android.media.ToneGenerator.TONE_PROP_NACK : android.media.ToneGenerator.TONE_PROP_BEEP, 120);
+        } catch (RuntimeException e) {
+            tone = null;
+        }
+    }
     int sceneUntil;
     int scene;
     int hour = -1;
     boolean sad;
     long lastWater = System.currentTimeMillis();
-    static final String[] CHAT = {"عامل إيه النهارده؟", "احكيلي، أنا سامعك", "اشربت مية؟", "وحشتني والله", "قوم فك رجلك شوية", "أنت قدها", "ناكل إيه؟", "تيجي نرقص؟"};
+    static final String[] CHAT = {"عامل إيه النهارده؟", "احكيلي، أنا سامعك", "اشربت مية؟", "وحشتني والله", "قوم فك رجلك شوية", "أنت قدها", "ناكل إيه؟", "تيجي نرقص؟",
+        "منور الدنيا", "ضحكتك حلوة على فكرة", "خد نفس عميق", "افرد ضهرك يا بطل", "ريح عينك شوية", "يومك عامل إزاي؟",
+        "أنا في ضهرك", "خطوة خطوة وهتوصل", "ما تضغطش على نفسك", "فخور بيك", "كلمت حد بتحبه النهارده؟", "شغل أغنية ونرقص",
+        "نفسي في كشري", "القطة دي بتغيظني", "تعالى نرتب يومنا", "سيب الموبايل شوية", "إنت جدع والله", "لو تعبت ارتاح وكمل",
+        "عملت إيه حلو النهارده؟", "أنا زهقان، كلمني", "كوباية مية وتبقى فل", "اللي فات مات، ركز في الجاي", "يلا بينا نخلص اللي ورانا", "بحب القعدة معاك"};
     int px;
     int sayUntil;
     int sh;
@@ -81,7 +98,8 @@ public class PetService extends Service {
             PetService.this.care();
             boolean busy = PetService.this.sad || PetService.this.t < PetService.this.sceneUntil || PetService.this.study != 0 || PetService.this.sleep || PetService.this.drag || PetService.this.t < PetService.this.koUntil || PetService.this.t < PetService.this.shootUntil || PetService.this.shootAt > 0;
             if (!busy && PetService.this.t > PetService.this.sayUntil && !PetService.this.prefs().getBoolean("quiet", false) && Math.random() < 0.006d) {
-                PetService.this.talk(CHAT[(int) (Math.random() * CHAT.length)]);
+                String who = PetService.this.prefs().getString("name", "");
+                PetService.this.talk(CHAT[(int) (Math.random() * CHAT.length)] + (who.isEmpty() || Math.random() < 0.5 ? "" : " يا " + who));
             }
             if (!busy && !PetService.this.music && PetService.this.t > PetService.this.danceUntil) {
                 if (Math.random() < 0.002d) {
@@ -155,6 +173,9 @@ public class PetService extends Service {
             int oy;
             float sx;
             float sy;
+            boolean head;
+            float last;
+            float stroke;
 
             @Override // android.view.View.OnTouchListener
             public boolean onTouch(View v, MotionEvent e) {
@@ -167,14 +188,33 @@ public class PetService extends Service {
                     this.oy = PetService.this.lp.y;
                     this.down = e.getEventTime();
                     PetService.this.drag = true;
+                    this.head = e.getY() > PetService.this.px * 10 && e.getY() < PetService.this.px * 19;
+                    this.last = e.getRawX();
+                    this.stroke = 0;
+                } else if (a == 2 && this.head) {
+                    this.stroke += Math.abs(e.getRawX() - this.last);
+                    this.last = e.getRawX();
+                    if (this.stroke > PetService.this.px * 30 && PetService.this.t >= PetService.this.heartUntil) {
+                        PetService.this.heartUntil = PetService.this.t + 30;
+                        PetService.this.talk("الله، بحب الطبطبة");
+                    }
                 } else if (a == 2) {
                     PetService.this.lp.x = this.ox + ((int) (e.getRawX() - this.sx));
                     PetService.this.lp.y = this.oy + ((int) (e.getRawY() - this.sy));
                     PetService.this.wm.updateViewLayout(PetService.this.pet, PetService.this.lp);
                 } else {
                     PetService.this.drag = false;
+                    if (this.head && this.stroke > PetService.this.px * 8) return true;
                     PetService.this.gx = PetService.this.lp.x;
                     PetService.this.gy = PetService.this.lp.y;
+                    if (Math.hypot(e.getRawX() - this.sx, e.getRawY() - this.sy) >= PetService.this.px * 4) {
+                        boolean onBed = Math.abs(PetService.this.lp.x - PetService.this.bed.lp.x) < PetService.this.px * 14
+                                && Math.abs(PetService.this.lp.y - (PetService.this.bed.lp.y - PetService.this.px * 18)) < PetService.this.px * 14;
+                        if (onBed != PetService.this.sleep && PetService.this.study == 0) {
+                            PetService.this.sleep = onBed;
+                            PetService.this.talk(onBed ? "تصبح على خير" : "صحيت أهو");
+                        }
+                    }
                     if (a == 1 && Math.hypot(e.getRawX() - this.sx, e.getRawY() - this.sy) < PetService.this.px * 4) {
                         if (PetService.this.t < PetService.this.askUntil) {
                             PetService.this.askUntil = 0;
@@ -213,7 +253,8 @@ public class PetService extends Service {
     }
 
     void talk(String s) {
-        this.say = s;
+        beep();
+        this.say = Fem.of(s);
         this.sayUntil = this.t + 20;
     }
 
@@ -246,12 +287,26 @@ public class PetService extends Service {
     }
 
     void say(String s, int ticks) {
-        say = s;
+        if (ticks > 1) beep();
+        say = Fem.of(s);
         sayUntil = t + ticks;
     }
 
     void care() {
         long now = System.currentTimeMillis();
+        int city = prefs().getInt("city", 0);
+        if (city < Prayer.POS.length && t % 100 == 5) {
+            int[] times = Prayer.today(city, now);
+            int minute = Prayer.minuteNow();
+            for (int i = 0; i < 5; i++) {
+                String key = Extras.day(0) + "_" + i;
+                if (minute >= times[i] && minute < times[i] + 5 && !key.equals(prefs().getString("prayed", ""))) {
+                    prefs().edit().putString("prayed", key).apply();
+                    danceUntil = 0;
+                    say("أذان " + Prayer.NAMES[i] + "، قوم صلي", 150);
+                }
+            }
+        }
         if (brk != 0 && now >= brk) {
             brk = 0;
             danceUntil = 0;
@@ -346,17 +401,23 @@ public class PetService extends Service {
         this.sleep = false;
         this.hits = this.t - this.lastHit < 20 ? 1 + this.hits : 1;
         this.lastHit = this.t;
-        if (this.hits <= 2) {
-            if (this.t > this.cool) {
-                this.shootAt = this.t + 8;
-                talk("طب استنى عليا!");
-                return;
-            }
+        if (this.hits > 5) {
+            this.hits = 0;
+            this.koUntil = this.t + 30;
+            talk("آه يا دماغي");
             return;
         }
-        this.koUntil = this.t + 30;
-        this.shootAt = this.koUntil;
-        talk("آه يا دماغي");
+        int mood = (int) (Math.random() * 3);
+        if (mood == 0 && this.t > this.cool) {
+            this.shootAt = this.t + 8;
+            talk("طب استنى عليا!");
+        } else {
+            this.angryUntil = this.t + 30;
+            String[] lines = mood == 1
+                    ? new String[]{"هزعلك! إيدك دي", "بتضربني ليه يا عم؟!", "آخر مرة، سامع؟!", "إنت بتستقوى عليا؟!"}
+                    : new String[]{"إنت عايز خناقة بقى؟", "تعالى لي راجل لراجل", "هو كده؟ ماشي!", "مش هسيبك النهارده"};
+            say(lines[(int) (Math.random() * lines.length)], 30);
+        }
     }
 
     void startShooting() {
@@ -449,6 +510,7 @@ public class PetService extends Service {
         int i2;
         Canvas canvas2 = c;
         int i3 = 0;
+        Sprite.load(prefs());
         int fit3 = prefs().getInt("fit", 0);
         int f = (this.t / 3) % 2;
         boolean dance = !this.sleep && this.study == 0 && (this.music || this.t < this.danceUntil);
@@ -465,6 +527,12 @@ public class PetService extends Service {
             c.drawRoundRect(0.0f, 0.0f, this.px * 28, this.px * 8, this.px * 3, this.px * 3, this.paint);
             this.paint.setColor(-15003120);
             canvas2.drawText(this.say, this.px * 14, this.px * 5.5f, this.paint);
+        }
+        if (this.t < this.heartUntil) {
+            this.paint.setColor(0xffff3b6b);
+            this.paint.setTextAlign(Paint.Align.CENTER);
+            this.paint.setTextSize(this.px * 4);
+            for (int k = 0; k < 3; k++) c.drawText("♥", this.px * (5 + k * 9), this.px * (18 - (this.t + k * 3) % 9), this.paint);
         }
         if (!this.sleep) {
             if (this.t >= this.koUntil) {
@@ -489,7 +557,29 @@ public class PetService extends Service {
                 }
                 int x = (dance ? (f * 4) - 2 : i2) + 6;
                 int y = 11 - (dance ? f : i2);
+                boolean angry = this.t < this.angryUntil;
+                c.save();
+                float cx = this.px * (x + 8), cy = this.px * (y + 11);
+                if (dance) {
+                    int move = (this.t / 50) % 7;
+                    float wave = (float) Math.sin(this.t * 0.7);
+                    if (move == 1) c.scale((float) Math.cos(this.t * 0.6) < 0 ? -1 : 1, 1, cx, cy);
+                    else if (move == 2) c.translate(0, -Math.abs(wave) * this.px * 6);
+                    else if (move == 3) c.rotate(wave * 25, cx, this.px * (y + 22));
+                    else if (move == 4) c.translate(wave * this.px * 6, 0);
+                    else if (move == 5) c.rotate((this.t % 12) * 30, cx, cy);
+                    else if (move == 6) c.scale(1 - wave * 0.15f, 1 + wave * 0.15f, cx, this.px * (y + 22));
+                } else if (angry) {
+                    c.translate((this.t % 2 == 0 ? -1 : 1) * this.px, 0);
+                }
                 Sprite.draw(c, this.paint, this.px * x, this.px * y, this.px, fit2, (((Math.abs(this.gx - this.lp.x) > this.px * 2 || Math.abs(this.gy - this.lp.y) > this.px * 2) ? 1 : i2) != 0 || this.drag || dance) ? f : i2);
+                c.restore();
+                if (angry) {
+                    r(c, -2088896, x + 15, y - 2, 1, 4);
+                    r(c, -2088896, x + 17, y - 2, 1, 4);
+                    r(c, -2088896, x + 14, y - 1, 5, 1);
+                    r(c, -2088896, x + 14, y + 1, 5, 1);
+                }
                 if (this.study != 0) {
                     this.extras.room(c, true);
                 }
@@ -527,7 +617,21 @@ public class PetService extends Service {
         c.save();
         canvas.rotate(-90.0f, this.px * 14, this.px * 24);
         Sprite.draw(c, this.paint, this.px * 6, this.px * 13, this.px, fit, 0);
+        for (int ex = 11; ex <= 15; ex += 4) {
+            r(c, -12122, ex, 18, 2, 2);
+            r(c, -15003120, ex, 19, 2, 1);
+        }
         c.restore();
+        if (this.sleep) {
+            this.paint.setColor(-1);
+            this.paint.setTextAlign(Paint.Align.CENTER);
+            for (int z = 0; z < 3; z++) {
+                this.paint.setTextSize(this.px * (2.5f + z));
+                if ((this.t / 5) % 4 > z) {
+                    c.drawText("Z", this.px * (12 + z * 4), this.px * (17 - z * 3), this.paint);
+                }
+            }
+        }
     }
 
     @Override // android.app.Service
@@ -542,6 +646,7 @@ public class PetService extends Service {
         if (this.extras != null) {
             this.extras.remove();
         }
+        if (this.tone != null) this.tone.release();
         if (this.friend != null) {
             this.wm.removeView(this.friend);
         }
