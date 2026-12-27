@@ -61,6 +61,7 @@ body.dark{background:#17100c;color:#f3e6d3}body.dark h3{color:#e0c4a0}body.dark 
 #cv{width:100%;background:#1f4d3a;border:8px solid #a67c5b;border-radius:18px;touch-action:none}.pal{display:flex;flex-wrap:wrap;gap:6px}.pal button{flex:1;width:auto;min-width:52px}
 #buddy{display:none}
 #page{width:100%;background:#fff;border-radius:12px}
+#stage #spot{position:absolute;bottom:10px;right:10px;width:auto;padding:8px 14px;font-size:14px;z-index:2}#stage.big #note2{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}#go{transform:none!important}}
 </style></head><body><main>
 <form id="login"><h1>بيت الأصحاب 🐾</h1><p>اكتب الإيميل وكلمة السر صح علشان الزرار يثبت</p>
@@ -85,7 +86,7 @@ body.dark{background:#17100c;color:#f3e6d3}body.dark h3{color:#e0c4a0}body.dark 
 <div data-t="الشات"><div class="g"><button type="button" data-q="احكيلي نكتة">😂 نكتة</button><button type="button" data-q="فزورة">🧩 فزورة</button><button type="button" data-q="عليا إيه">📚 عليا إيه؟</button></div><button type="button" id="mute">🔊 الصوت شغال</button><label><input type="checkbox" id="adult" style="width:auto"> أنا 18 سنة أو أكتر، وأشغّل ذكاء Google (ما تكتبش معلومات شخصية، ممكن بشر يراجعوها)</label><input id="msg" placeholder="اكتب أي حاجة…"><button id="send">ابعت</button></div>
 <div data-t="السبورة" hidden><canvas id="cv" width="700" height="900" aria-label="سبورة للرسم"></canvas><div class="pal" id="pal"></div></div>
 <div data-t="المكتبة" hidden><input id="bq" placeholder="دوّر على كتاب"><label>ضيف كتاب PDF (بيتحفظ على الجهاز ده)<input type="file" id="bfile" accept="application/pdf"></label><div id="books"></div>
-<section id="reader" hidden><b id="btitle"></b><div class="g"><button type="button" id="prev">السابق</button><input id="pno" type="number" min="1" aria-label="رقم الصفحة"><button type="button" id="next">التالي</button></div><button type="button" id="mark">🔖 علّم الصفحة</button><div id="marks"></div><input id="find" placeholder="دوّر جوه الكتاب واضغط Enter"><canvas id="page"></canvas></section></div>
+<section id="reader" hidden><b id="btitle"></b><div class="g"><button type="button" id="prev">اللي فات</button><input id="pno" type="number" min="1" aria-label="رقم الصفحة"><button type="button" id="next">اللي بعده</button></div><button type="button" id="mark">🔖 علّم الصفحة</button><div id="marks"></div><input id="find" placeholder="دوّر جوه الكتاب واضغط Enter"><canvas id="page"></canvas></section></div>
 <div data-t="الدفتر" hidden><input id="nq" placeholder="دوّر في ملاحظاتك"><select id="nsub" aria-label="المادة"></select><input id="ntitle" placeholder="العنوان"><textarea id="nbody" rows="8" placeholder="اكتب… وبيتحفظ لوحده"></textarea><button type="button" id="nnew">ملاحظة جديدة</button><div id="notes"></div></div>
 <button id="buddy" aria-label="كلّم صاحبك"></button></section></main>
 <script>
@@ -130,11 +131,14 @@ b.onclick=()=>{if(!has){if(!p)return order();if(level()<l)return say("يتفتح
 S.on=S.on.includes(i)?S.on.filter(x=>x!=i):[...S.on.filter(x=>ITEMS[x][3]!=slot),i];save()};return b}));
 study();
 $("mem").replaceChildren(...S.mem.slice(0,30).map(m=>el("div",m,"card")));extras();scene();pantry();sleepLook()}
-const ROOMS={"الصالة":["#ead9c3","#a98260"],"المطبخ":["#dde3d3","#cfc6b8"],"الحمام":["#d5e1e3","#a9bcc0"],"النوم":["#ddd3de","#8f7a80"],"الجنينة":["#9fdcff","#63bd5a"]};let room="الصالة";
+const ROOMS={"الصالة":["#ead9c3","#a98260"],"المطبخ":["#dde3d3","#cfc6b8"],"الحمام":["#d5e1e3","#a9bcc0"],"النوم":["#ddd3de","#8f7a80"],"الجنينة":["#9fdcff","#63bd5a"],"المكتبة":["#e8d9c0","#8a6444"],"اللعب":["#e3d4ff","#8f78c9"],"المكتب":["#d8e6d2","#a98260"]};let room="الصالة";
 function scene(){const w=S.wall||ROOMS[room][0],f=ROOMS[room][1],n=asleep()||new Date().getHours()>=18||new Date().getHours()<6,R=(x,y,a,b,c,r=8)=>`<rect x="${x}" y="${y}" width="${a}" height="${b}" rx="${r}" fill="${c}"/>`,C=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`,sky=n?"#1d2458":"#8ed2ff",orb=(x,y)=>n?C(x,y,18,"#fff3c4")+C(x+8,y-6,16,room=="الجنينة"?sky:"#1d2458"):C(x,y,20,"#ffd23f");
 const win=R(34,34,120,104,"#fff",14)+R(42,42,104,88,sky)+orb(116,68)+R(91,42,6,88,"#fff",0)+R(22,28,22,124,"#b98a6a")+R(144,28,22,124,"#b98a6a");
 const wall=R(0,0,400,265,w,0)+Array.from({length:10},(_,i)=>R(i*44,0,18,265,"#ffffff2e",0)).join("")+R(0,265,400,105,f,0)+[295,330].map(y=>R(0,y,400,2,"#0002",0)).join("")+R(0,258,400,9,"#fff",0);
-const art={"الصالة":win+R(215,215,170,70,"#8a654b",24)+R(205,240,190,55,"#a07a5c",20)+R(235,225,45,40,"#ffc857",12)+R(372,120,6,120,"#555")+'<path d="M350 135L400 135L390 98L360 98Z" fill="#ffd86b"/>',
+const art={"المكتبة":win+R(215,60,170,230,"#7a4a2a")+[70,130,190].map(y=>Array.from({length:9},(_,i)=>R(224+i*17,y+(i%3)*5,13,52-(i%3)*5,["#e8344e","#3a7bff","#ffc933","#18b7a5"][(i+y)%4],2)).join("")+R(215,y+52,170,8,"#5a361e",0)).join(""),
+"اللعب":win+R(260,95,95,195,"#6243e0",18)+R(272,115,71,60,"#8ff0ff")+C(292,205,9,"#e8344e")+C(325,205,9,"#ffc933")+C(215,290,30,"#ff6fae")+C(378,305,20,"#18b7a5"),
+"المكتب":win+R(205,210,190,16,"#8a5a36")+R(218,226,14,80,"#8a5a36",0)+R(368,226,14,80,"#8a5a36",0)+R(250,155,80,55,"#2b2b33")+R(258,162,64,41,"#8ed2ff")+R(350,150,7,60,"#555")+C(350,148,20,"#ffd86b"),
+"الصالة":win+R(215,215,170,70,"#8a654b",24)+R(205,240,190,55,"#a07a5c",20)+R(235,225,45,40,"#ffc857",12)+R(372,120,6,120,"#555")+'<path d="M350 135L400 135L390 98L360 98Z" fill="#ffd86b"/>',
 "المطبخ":win+R(235,185,160,110,"#ff8a65")+R(228,178,172,14,"#fff")+R(250,210,58,70,"#ffab91")+R(322,210,58,70,"#ffab91")+R(260,150,44,28,"#5b6b8c")+C(355,163,16,"#e8344e"),
 "الحمام":R(230,60,100,120,"#fff",50)+R(238,68,84,104,"#d9f4ff",42)+R(205,235,190,60,"#fff",28)+[215,245,280,320,360].map((x,i)=>C(x,228-i%2*12,17,"#ffffffd0")).join("")+C(80,80,22,"#ffffff90")+C(130,130,12,"#ffffff90"),
 "النوم":win+R(210,170,20,125,"#7a4a2a")+R(220,232,180,58,"#fff")+R(268,222,132,68,"#ff7fb6",16)+R(232,215,42,30,"#fff",14)+C(300,70,5,"#fff")+C(350,110,4,"#fff")+C(260,120,3,"#fff"),
@@ -213,7 +217,7 @@ const empty=(a,t)=>a.length?a:[el("div",t,"card")];
 function study(){const names=S.subjects.map(x=>x.name);
 for(const id of["lsub","tsub"]){const v=$(id).value;$(id).replaceChildren(...["",...names].map(n=>{const o=el("option",n||"من غير مادة");o.value=n;return o}));$(id).value=names.includes(v)?v:""}
 const now=today(),wd=new Date().getDay();
-$("day").replaceChildren(el("h3","دروس النهارده"),...empty(sorted().filter(l=>l.day==wd).map(l=>row(lessonText(l),l.sub)),"مفيش دروس النهارده"),el("h3","المطلوب"),...empty(S.tasks.filter(t=>!t.done&&(!t.date||t.date<=now)).map(t=>row(taskText(t),t.sub,["خلصته",toggle(t)])),"مفيش حاجة متأخرة 👏"));
+$("day").replaceChildren(el("h3","دروس النهارده"),...empty(sorted().filter(l=>l.day==wd).map(l=>row(lessonText(l),l.sub)),"مفيش دروس النهارده"),el("h3","اللي عليك"),...empty(S.tasks.filter(t=>!t.done&&(!t.date||t.date<=now)).map(t=>row(taskText(t),t.sub,["خلصته",toggle(t)])),"مفيش حاجة متأخرة 👏"));
 $("week").replaceChildren(...[6,0,1,2,3,4,5].flatMap(d=>{const date=new Date();date.setDate(date.getDate()+(d-wd+7)%7);const key=date.toLocaleDateString("en-CA");
 return [el("h3",DAYS[d]+(d==wd?" (النهارده)":"")),...empty([...sorted().filter(l=>l.day==d).map(l=>row(lessonText(l),l.sub)),...S.tasks.filter(t=>t.date==key).map(t=>row(taskText(t),t.sub))],"فاضي")]}));
 $("lessons").replaceChildren(...S.lessons.map((l,i)=>row(DAYS[l.day]+" · "+lessonText(l),l.sub,["تعديل",()=>{edit.l=l;$("lsub").value=l.sub;$("lday").value=l.day;$("ltime").value=l.time;$("lmode").value=l.mode;$("lnote").value=l.note}],["مسح",()=>{S.lessons.splice(i,1);save()}])));
@@ -221,7 +225,7 @@ $("list").replaceChildren(...S.tasks.map((t,i)=>row(taskText(t),t.sub,[t.done?"�
 $("subjects").replaceChildren(...S.subjects.map((x,i)=>row(x.icon+" "+x.name,x.name,["تعديل",()=>{edit.s=x;$("sname").value=x.name;$("sicon").value=x.icon;$("scolor").value=x.color}],["مسح",()=>{S.subjects.splice(i,1);save()}])));
 const exams=S.tasks.filter(t=>t.kind=="امتحان"),marked=exams.filter(t=>t.max>0),avg=marked.length?Math.round(marked.reduce((a,t)=>a+t.score/t.max*100,0)/marked.length):null;
 const week=new Date();week.setDate(week.getDate()-6);const from=week.toLocaleDateString("en-CA");
-$("report").textContent="تقرير آخر 7 أيام\nمهام خلصت: "+S.tasks.filter(t=>t.done&&t.on>=from).length+"\nلسه باقي: "+S.tasks.filter(t=>!t.done).length+"\nجلسات تركيز (من الأول): "+(S.focus||0)+"\nمتوسط الامتحانات: "+(avg===null?"لسه مفيش درجات":avg+"%");
+$("report").textContent="حصاد آخر 7 أيام\nمهام خلصت: "+S.tasks.filter(t=>t.done&&t.on>=from).length+"\nلسه باقي: "+S.tasks.filter(t=>!t.done).length+"\nجلسات تركيز (من الأول): "+(S.focus||0)+"\nمتوسط الامتحانات: "+(avg===null?"لسه مفيش درجات":avg+"%");
 $("grades").replaceChildren(...empty(exams.map(t=>row((t.sub||"")+" "+t.text+(t.max>0?" · "+t.score+"/"+t.max+" = "+Math.round(t.score/t.max*100)+"%":""),t.sub,["سجّل الدرجة",()=>{edit.g=t;draw()}])),"ضيف امتحان من المهام"));
 if(edit.g){const a=el("input",""),b=el("input",""),ok=el("button","احفظ");a.type=b.type="number";a.placeholder="درجتك";b.placeholder="من كام";ok.type="button";
 ok.onclick=()=>{if(a.value===""||!(+b.value>0)||+a.value<0||+a.value>+b.value)return;edit.g.score=+a.value;edit.g.max=+b.value;edit.g=null;save()};$("grades").prepend(el("b",edit.g.text),a,b,ok)}}
@@ -301,7 +305,7 @@ async function order(){if(!db||!uid)return say("سجّل دخول بحساب ح�
 let chosen="";for(const k in ZOO){const b=el("button",k+" "+ZOO[k]);b.type="button";b.onclick=()=>{chosen=k;[...$("zoo").children].forEach(x=>x.className=x==b?"on":"")};$("zoo").append(b)}
 $("start").onclick=()=>{const n=$("name").value.trim();if(!chosen||!n)return;S.pet=chosen;S.name=n;S.mem.unshift("💛 أول يوم لينا مع "+n);save();enter()};
 const NAV={"البيت":"M3 11l9-8 9 8v10H3zM9 21v-6h6v6","اللبس":"M8 3l-6 4 3 5 2-1v10h10V11l2 1 3-5-6-4a4 4 0 0 1-8 0z","المذاكرة":"M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zv14","اللعب":"M7 8h10a5 5 0 0 1 4 8c-2 4-4 0-6 0H9c-2 0-4 4-6 0a5 5 0 0 1 4-8zM8 11v3M6.5 12.5h3M16 12h.1","ذكرياتي":"M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12z","الشات":"M4 5h16v12H9l-5 4z"};
-const PAGES={"البيت":"بيت صاحبي","اللبس":"الدولاب","الشات":"كلّم صاحبك","المذاكرة":"مذاكرتي","ذكرياتي":"يومياتي","اللعب":"الألعاب","الإعدادات":"الإعدادات"};
+const PAGES={"البيت":"بيت صاحبي","اللبس":"الدولاب","الشات":"كلّم صاحبك","المذاكرة":"مذاكرتي","ذكرياتي":"يومياتي","اللعب":"نلعب","الإعدادات":"الإعدادات"};
 const set=el("div","");set.dataset.t="الإعدادات";$("buddy").before(set);set.append($("bed").parentNode,$("wake").parentNode,$("bell"),$("wipe"));
 for(const id of["t1","t2","t3"])$(id).parentNode.hidden=true;document.querySelector('[data-t="البيت"] h3:last-of-type').hidden=true;
 for(const [h,items] of [["صاحبك",[["🏠","البيت"],["👕","اللبس"],["💬","الشات"]]],["دراستك",[["📚","المذاكرة"],["📔","ذكرياتي"]]],["وقت فراغك",[["🎮","اللعب"],["⚙️","الإعدادات"]]]]){
@@ -363,7 +367,7 @@ cv.onpointerup=cv.onpointercancel=()=>{down=false;try{localStorage.setItem(key+"
 for(const [t,c] of [["⚪","#ffffff"],["🟡","#ffe45c"],["🔴","#ff6b6b"],["🔵","#6bc5ff"],["🧽","" ]])$("pal").append(mk(t,()=>color=c));
 $("pal").append(mk("↩️",()=>{if(hist_.length){redo.push(snap());put(hist_.pop())}}),mk("↪️",()=>{if(redo.length){hist_.push(snap());put(redo.pop())}}),mk("🗑️",()=>{hist_.push(snap());cx.clearRect(0,0,700,900)}),mk("💾",()=>{const a=el("a","");a.href=snap();a.download="board.png";a.click()}));
 dock.children[3].addEventListener("click",()=>{const u=localStorage.getItem(key+":board");if(u)put(u)});
-PAGES["المكتبة"]="المكتبة";PAGES["الدفتر"]="دفتر الملاحظات";
+PAGES["المكتبة"]="المكتبة";PAGES["الدفتر"]="دفتري";
 const lib=el("div","","two");lib.append(mk("<span>📖</span>المكتبة",()=>{tab("المكتبة");shelf()}),mk("<span>🗒️</span>دفتري",()=>{tab("الدفتر");note=null;fill()}));$("home").append(el("h3","المكتبة والدفتر"),lib);
 const idb=(mode,f)=>new Promise((res,rej)=>{const o=indexedDB.open("beit",1);o.onupgradeneeded=()=>o.result.createObjectStore("pdf");o.onerror=()=>rej(o.error);o.onsuccess=()=>{const t=o.result.transaction("pdf",mode),r=f(t.objectStore("pdf"));t.oncomplete=()=>res(r.result);t.onerror=()=>rej(t.error)}});
 const books=()=>S.books||(S.books=[]);let book,doc,job=0;
@@ -384,6 +388,33 @@ function fill(){$("nsub").replaceChildren(...["",...S.subjects.map(x=>x.name)].m
 function listNotes(){const q=$("nq").value.trim();$("notes").replaceChildren(...notes().filter(n=>(n.title+n.body+n.sub).includes(q)).map(n=>row("🗒️ "+(n.title||"بدون عنوان")+(n.sub?" · "+n.sub:""),n.sub,["افتح",()=>{note=n;fill();scrollTo(0,0)}],["مسح",()=>{S.notes=notes().filter(x=>x!=n);if(note==n)note=null;save();fill()}])))}
 let wait;function autosave(){const title=$("ntitle").value,body=$("nbody").value,sub=$("nsub").value;if(!note){if(!title&&!body)return;note={};notes().unshift(note)}Object.assign(note,{title,body,sub});listNotes();clearTimeout(wait);wait=setTimeout(save,700)}
 for(const i of["ntitle","nbody","nsub"])$(i).oninput=autosave;$("nq").oninput=listNotes;$("nnew").onclick=()=>{note=null;fill()};
+const SPOT={"المكتبة":["📚 افتح الكتب",()=>{tab("المكتبة");shelf()}],"اللعب":["🎮 يلا نلعب",()=>tab("اللعب")],"المكتب":["✏️ يلا نذاكر",()=>tab("المذاكرة")],"المطبخ":["🍗 ناكل",()=>tab("البيت")],"الحمام":["🫧 استحمى",()=>{fx("🫧");$("bath").click()}],"النوم":["🛏️ نام أو اصحى",()=>$("nap").click()],"الصالة":["🎁 الهدية",()=>$("gift").click()],"الجنينة":["🦋 العب هنا",()=>{fx("🦋");beep();talk("الهوا هنا يرد الروح!")}]};
+const spot=el("button","");spot.type="button";spot.id="spot";$("stage").append(spot);
+const scene0=scene;scene=()=>{scene0();const[t,f]=SPOT[room];spot.textContent=t;spot.onclick=f};
+const LINES={"":["أهلاً! عامل إيه النهارده؟","يلا نلف في البيت سوا","وحشتني والله"],"البيت":["أنا جعان… ولا بتهيألي؟","البيت منور بيك"],"اللبس":["إيه رأيك في الطقم ده؟","لبسني حاجة شيك بقى"],"المذاكرة":["إيه رأيك نذاكر شوية؟","متنساش المهمة بتاعتك النهارده","واحدة واحدة وهتخلص"],"المكتبة":["اختار كتابك وأنا معاك","كمّل من مكان ما وقفت"],"الدفتر":["اكتب اللي فهمته بطريقتك","الملاحظة الصغيرة بتفرق"],"السبورة":["ارسملي حاجة حلوة","اشرحلي على السبورة"],"اللعب":["وريني شطارتك!","المرة دي هتكسب"],"ذكرياتي":["يومك كان عامل إيه؟"],"الإعدادات":["ظبّط كل حاجة على مزاجك"]};
+let lastLine="";const fresh_=a=>{const o=a.filter(x=>x!=lastLine);return lastLine=pick(o.length?o:a)};
+const tab1=tab;tab=n=>{const keep=room;tab1(n);if(!n){$("rooms").hidden=false;room=keep;if(S)scene()}if(S&&n!="الشات"){$("say").hidden=false;say(asleep()?"خخخ… أنا نايم":fresh_(LINES[n||""]||LINES[""]))}};
+let doneCount=null;const draw1=draw;draw=()=>{draw1();if(!S||!S.pet)return;const n=S.tasks.filter(t=>t.done).length;if(doneCount!==null&&n>doneCount){talk(fresh_(["عاش! إنجاز جديد","برافو عليك، كمّل كده!","إيه الحلاوة دي!"]));party()}doneCount=n};
+let topic="";const reply0=reply;reply=q=>{const m=S.subjects.find(x=>q.includes(x.name));if(m){topic=m.name;return "تمام، "+topic+". نبدأ بأصعب حتة فيها ولا بمراجعة سريعة؟"}if(topic&&/أيوه|ايوه|ماشي|يلا|مراجعة|الصعب|أصعب/.test(q))return "يلا على "+topic+"! شغّل مؤقت التركيز وأنا جنبك";return reply0(q)};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec;const mic=el("button","🎤 كلّمني بصوتك");mic.type="button";$("send").after(mic);
+mic.onclick=()=>{if(!SR)return talk("المتصفح ده مش بيدعم الميكروفون، اكتبلي");if(rec)return rec.stop();rec=new SR();rec.lang="ar-EG";mic.textContent="🔴 سامعك… دوس عشان توقف";rec.onresult=e=>ask(e.results[0][0].transcript);rec.onerror=()=>say("مسمعتش كويس، أو الميكروفون مقفول");rec.onend=()=>{rec=null;mic.textContent="🎤 كلّمني بصوتك"};rec.start()};
+let dog=null,dogLoading=false,act_="",actUntil=0;
+const anim=(n,ms)=>{act_=n;actUntil=Date.now()+ms};
+async function dogInit(){dogLoading=true;try{const v="https://cdn.jsdelivr.net/npm/three@0.147.0/";await load(v+"build/three.min.js");await load(v+"examples/js/loaders/GLTFLoader.js");
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setSize(420,580,false);r.outputEncoding=THREE.sRGBEncoding;r.domElement.style.cssText="width:100%;display:block";
+const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,420/580,.1,100);cam.position.set(0,1.5,7);cam.lookAt(0,1.1,0);sc.add(new THREE.HemisphereLight(0xffffff,0x886644,1));const l=new THREE.DirectionalLight(0xffffff,.6);l.position.set(2,4,5);sc.add(l);
+const g=await new Promise((ok,no)=>new THREE.GLTFLoader().load("Dog.gltf",ok,undefined,no)),m=g.scene;
+const box=new THREE.Box3().setFromObject(m),size=box.getSize(new THREE.Vector3()),k=2.2/Math.max(size.x,size.y,size.z);m.scale.setScalar(k);const c=box.getCenter(new THREE.Vector3());m.position.set(-c.x*k,-box.min.y*k,-c.z*k);
+const turn=new THREE.Group();turn.add(m);turn.rotation.y=-.35;sc.add(turn);m.traverse(o=>{o.frustumCulled=false});
+const mix=new THREE.AnimationMixer(m),clips={};for(const a of g.animations){const x=clips[a.name]=mix.clipAction(a);if(a.name=="Death"){x.setLoop(THREE.LoopOnce);x.clampWhenFinished=true}}
+let cur="",t0=performance.now(),px=0,n=0;r.setAnimationLoop(t=>{const dt=Math.min(.1,(t-t0)/1000);if(dt<.032)return;t0=t;if(!r.domElement.isConnected||$("stage").hidden||document.hidden)return;
+if(n++%8==0){const x=r.domElement.getBoundingClientRect().left;dog.moving=Math.abs(x-px)>2;px=x}
+const want=asleep()?"Death":eating?"Bite_Front":Date.now()<actUntil?act_:dog.moving?"Walk":mood()[0]=="😋"&&t%9000<1200?"No":"Idle";
+if(want!=cur&&clips[want]){clips[cur]?.fadeOut(.25);clips[want].reset().fadeIn(.25).play();cur=want}mix.update(dt);r.render(sc,cam)});
+dog={el:r.domElement};draw()}catch(e){console.warn("dog model",e)}}
+const draw2=draw;draw=()=>{draw2();if(!S||S.pet!="🐶"||S.on.length)return;if(dog)$("pet").replaceChildren(dog.el);else if(!dogLoading)dogInit()};
+$("pet").addEventListener("click",()=>anim(Math.random()<.5?"Jump":"Yes",1200));
+const party0=party;party=()=>{anim("Dance",4000);party0()};
 if(window.claude)claude.use("sample").then(x=>ai=x);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
