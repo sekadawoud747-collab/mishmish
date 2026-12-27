@@ -71,6 +71,9 @@ body.dark{background:#17100c;color:#f3e6d3}body.dark h3{color:#e0c4a0}body.dark 
 #log{display:flex;flex-direction:column;gap:6px;height:32vh;overflow:auto;margin:8px 0}.msg{max-width:82%;padding:9px 13px;border-radius:18px;white-space:pre-wrap;background:#fff;color:#3a2a1e;align-self:flex-end}.msg.me{align-self:flex-start;background:#6f4e37;color:#fff}
 .wave{animation:wave 1.4s ease-in-out infinite;transform-origin:148px 188px}@keyframes wave{50%{transform:rotate(14deg)}}
 #stage .deco{position:absolute;font-size:24px;pointer-events:none;animation:bob 3s ease-in-out infinite;filter:drop-shadow(0 4px 4px #0003)}#stage.holo .deco{font-size:18px}#hi{position:absolute;top:10px;left:10px;width:auto;z-index:3;margin:0;padding:8px 14px;font-size:14px;border-radius:18px 18px 18px 4px;animation:bob 2.5s infinite}#stage.holo #hi{display:none}
+main{max-width:720px!important}#stage:not(.holo){height:clamp(380px,60vh,560px)!important}#stage:not(.holo) #note2{display:none}#stage:not(.holo):not([data-sleep="1"]) #pet{left:16%;width:68%;max-width:380px}#stage .deco{opacity:.7}
+#home .two,.menu{grid-template-columns:repeat(auto-fit,minmax(100px,1fr))!important;gap:10px}.menu{display:grid}.menu button{margin:0;min-height:96px;background:#fff;border-radius:22px;font-size:14px}.menu span{display:block;font-size:34px}
+details{margin:14px 0}summary{font-weight:800;font-size:18px;padding:12px;background:#fff;border-radius:18px;color:#432617}body.dark .menu button,body.dark summary{background:#2c2019;color:#f3e6d3}#dock{max-width:720px;margin:auto}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}#go{transform:none!important}}
 </style></head><body><main>
 <form id="login"><h1>بيت الأصحاب 🐾</h1><p>اكتب الإيميل وكلمة السر صح علشان الزرار يثبت</p>
@@ -97,6 +100,10 @@ body.dark{background:#17100c;color:#f3e6d3}body.dark h3{color:#e0c4a0}body.dark 
 <div data-t="المكتبة" hidden><input id="bq" placeholder="دوّر على كتاب"><label>ضيف كتاب PDF (بيتحفظ على الجهاز ده)<input type="file" id="bfile" accept="application/pdf"></label><div id="books"></div>
 <section id="reader" hidden><b id="btitle"></b><div class="g"><button type="button" id="prev">اللي فات</button><input id="pno" type="number" min="1" aria-label="رقم الصفحة"><button type="button" id="next">اللي بعده</button></div><button type="button" id="mark">🔖 علّم الصفحة</button><div id="marks"></div><input id="find" placeholder="دوّر جوه الكتاب واضغط Enter"><canvas id="page"></canvas></section></div>
 <div data-t="الدفتر" hidden><input id="nq" placeholder="دوّر في ملاحظاتك"><select id="nsub" aria-label="المادة"></select><input id="ntitle" placeholder="العنوان"><textarea id="nbody" rows="8" placeholder="اكتب… وبيتحفظ لوحده"></textarea><button type="button" id="nnew">ملاحظة جديدة</button><div id="notes"></div></div>
+<div data-t="الأدوات" hidden><h3>⏳ فاضل على الامتحان</h3><div id="cd"></div>
+<h3>🧮 آلة حاسبة</h3><input id="calc" dir="ltr" inputmode="text" placeholder="(12+8)*3/4"><div class="card" id="calcr">النتيجة</div>
+<h3>🃏 كروت المراجعة</h3><input id="fq" placeholder="السؤال"><input id="fa" placeholder="الإجابة"><button type="button" id="fadd">ضيف كارت</button><div id="flash"></div>
+<h3>📊 احسب مجموعك</h3><input id="got" type="number" placeholder="جبت كام"><input id="max" type="number" placeholder="من كام"><div class="card" id="pct">النسبة</div></div>
 <button id="buddy" aria-label="كلّم صاحبك"></button></section></main>
 <script>
 const FIREBASE={apiKey:"AIzaSyC8CGyLy9LCqX5uQiU5HQzd6Tp-638TVMw",authDomain:"mishmish-88714.firebaseapp.com",projectId:"mishmish-88714",storageBucket:"mishmish-88714.firebasestorage.app",messagingSenderId:"1052055316401",appId:"1:1052055316401:web:21c9428265b23d417dff90"};
@@ -268,7 +275,7 @@ const APPCHECK_KEY=""; // مفتاح reCAPTCHA Enterprise
 let gem;async function gemini(text){if(!gem){const u="https://www.gstatic.com/firebasejs/12.5.0/firebase-";const [A,C,I]=await Promise.all(["app","app-check","ai"].map(n=>import(u+n+".js")));
 const app=A.initializeApp(FIREBASE,"ai");if(APPCHECK_KEY)C.initializeAppCheck(app,{provider:new C.ReCaptchaEnterpriseProvider(APPCHECK_KEY),isTokenAutoRefreshEnabled:true});
 const ai_=I.getAI(app,{backend:new I.GoogleAIBackend()});gem=["gemini-3.8-flash","gemini-4-hydrogen"].map(model=>I.getGenerativeModel(ai_,{model}))}
-const prompt=`أنت ${S.name}، ${ZOO[S.pet]} أليف شخصيتك ${PERS[S.pet][0]}. رد بالمصري العامي باختصار، وساعد في المذاكرة خطوة خطوة. المهام: ${JSON.stringify(S.tasks.slice(-10))}. الرسالة: ${text}`;
+const prompt=`أنت ${S.name}، ${ZOO[S.pet]} أليف شخصيتك ${PERS[S.pet][0]}. رد بالمصري العامي، ${tutor()}. المهام: ${JSON.stringify(S.tasks.slice(-10))}. الرسالة: ${text}`;
 for(const m of gem){try{return (await m.generateContent(prompt)).response.text()}catch(e){console.warn(e)}}throw Error("ai")}
 $("adult").onchange=()=>{S.adult=$("adult").checked;save()};
 let eating=false,actx;
@@ -341,7 +348,7 @@ $("fish").onclick=()=>{earn(1,2);move();draw()};
 async function ask(text){if(!ai&&S.adult&&FIREBASE&&navigator.onLine){say("بفكر…");try{return talk(await gemini(text))}catch(e){return talk(reply(text))}}
 if(!ai||!navigator.onLine)return talk(reply(text));
 say("بفكر…");const turns=[...hist.slice(-6),{role:"user",content:text}];
-try{const r=await ai([{role:"user",content:`أنت ${S.name}، ${ZOO[S.pet]} أليف شخصيتك ${PERS[S.pet][0]}، صاحب المستخدم في لعبة لكل الأعمار. اتكلم مصري عامي جداً. ساعد في المذاكرة خطوة خطوة. لا تطلب معلومات شخصية، ولو فيه خطر شجّع على الكلام مع كبير موثوق. تاريخ النهارده ${new Date().toLocaleDateString("en-CA")}. المهام: ${JSON.stringify(S.tasks.slice(-15))}. الدروس (day 0=الأحد): ${JSON.stringify(S.lessons)}`},{role:"assistant",content:"تمام"},...turns],{cache:false,onText:({text})=>say(text)});hist=[...turns,{role:"assistant",content:r.text}];speak(r.text)}catch(e){talk(reply(text))}}
+try{const r=await ai([{role:"user",content:`أنت ${S.name}، ${ZOO[S.pet]} أليف شخصيتك ${PERS[S.pet][0]}، صاحب المستخدم في لعبة لكل الأعمار. اتكلم مصري عامي جداً. ${tutor()}. لا تطلب معلومات شخصية، ولو فيه خطر شجّع على الكلام مع كبير موثوق. تاريخ النهارده ${new Date().toLocaleDateString("en-CA")}. المهام: ${JSON.stringify(S.tasks.slice(-15))}. الدروس (day 0=الأحد): ${JSON.stringify(S.lessons)}`},{role:"assistant",content:"تمام"},...turns],{cache:false,onText:({text})=>say(text)});hist=[...turns,{role:"assistant",content:r.text}];speak(r.text)}catch(e){talk(reply(text))}}
 document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>ask(b.dataset.q));$("mute").onclick=()=>{mute=!mute;speechSynthesis?.cancel();$("mute").textContent=mute?"🔇 الصوت مقفول":"🔊 الصوت شغال"};
 $("send").onclick=()=>{const t=$("msg").value.trim();if(t){$("msg").value="";ask(t)}};
 $("buddy").onclick=()=>{tab("الشات");scrollTo(0,0);$("msg").focus()};
@@ -471,6 +478,39 @@ const svg=$("pet").querySelector("svg .all");let m=$("pet").querySelector(".lips
 [["💖",4,30],["⭐",88,48],["🎮",84,72],["✨",8,58],["💬",90,28]].forEach(([e,x,y],i)=>{const d=el("span",e,"deco");d.style.left=x+"%";d.style.top=y+"%";d.style.animationDelay=i*.4+"s";$("stage").append(d)});
 const hi=el("button","💬 يلا ندردش سوا");hi.type="button";hi.id="hi";hi.onclick=()=>tab("الشات");$("stage").append(hi);
 const d3=el("button","");d3.type="button";const label=()=>d3.textContent=S?.d3?"🐶 الكلب: 3D (دوس للكرتوني)":"🐶 الكلب: كرتوني (دوس للـ3D)";d3.onclick=()=>{S.d3=!S.d3;label();save()};queueMicrotask(()=>document.querySelector('[data-t="الإعدادات"]').append(d3));$("topbell").addEventListener("click",label);dock.lastElementChild.addEventListener("click",label);
+PAGES["الأدوات"]="أدوات الطالب";
+const home=$("home"),more=el("details","");more.append(el("summary","🎯 مهمات وهدايا وأوسمة"));
+for(const x of [...home.children]){if(x.matches("h3,.two"))x.hidden=true;else more.append(x)}
+const go=n=>()=>{tab(n);if(n=="المكتبة")shelf();if(n=="الدفتر"){note=null;fill()}if(n=="الأدوات")tools()};
+for(const [h,items] of [["📚 ذاكر",[["🗓️","مذاكرتي","المذاكرة"],["📖","المكتبة","المكتبة"],["🗒️","دفتري","الدفتر"],["🖊️","السبورة","السبورة"],["🧰","الأدوات","الأدوات"]]],["🐾 صاحبك",[["💬","الشات","الشات"],["🍗","البيت","البيت"],["👕","الدولاب","اللبس"],["🎮","ألعاب","اللعب"],["📔","يومياتي","ذكرياتي"]]]]){const g=el("div","","menu");for(const [e,t,n] of items){const b=mk(`<span>${e}</span>${t}`,go(n));if(n=="السبورة")b.onclick=()=>dock.querySelector('[data-n="السبورة"]')?.click();g.append(b)}home.append(el("h3",h),g)}home.append(more);
+[...home.querySelectorAll("h3")].slice(-2).forEach(h=>h.hidden=false);
+const board_=dock.querySelector('[data-n="السبورة"]');board_.hidden=true;
+const nav=(b,e,t,n)=>{b.innerHTML=`<span>${e}</span>${t}`;b.dataset.n=n;b.onclick=go(n||undefined)};
+nav(dock.children[0],"🏠","الرئيسية","");nav(dock.children[1],"🗓️","مذاكرتي","المذاكرة");nav(dock.children[2],"💬","الشات","الشات");nav(dock.children[4],"⚙️","الإعدادات","الإعدادات");
+const toolsBtn=mk("",go("الأدوات"));nav(toolsBtn,"🧰","الأدوات","الأدوات");dock.insertBefore(toolsBtn,dock.children[4]);
+function math_(t){t=t.replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[×xX]/g,"*").replace(/÷/g,"/").replace(/\s/g,"");let i=0;
+const num=()=>{if(t[i]=="-"){i++;return -num()}if(t[i]=="("){i++;const v=add();if(t[i++]!=")")throw 0;return v}const m=/^\d+(\.\d+)?/.exec(t.slice(i));if(!m)throw 0;i+=m[0].length;return +m[0]},
+mul=()=>{let v=num();while(t[i]=="*"||t[i]=="/")v=t[i++]=="*"?v*num():v/num();return v},add=()=>{let v=mul();while(t[i]=="+"||t[i]=="-")v=t[i++]=="+"?v+mul():v-mul();return v};
+const v=add();if(i<t.length||!isFinite(v))throw 0;return Math.round(v*1e6)/1e6}
+$("calc").oninput=()=>{try{$("calcr").textContent="= "+math_($("calc").value)}catch(e){$("calcr").textContent="اكتب المسألة كاملة"}};
+$("got").oninput=$("max").oninput=()=>{const a=+$("got").value,b=+$("max").value;$("pct").textContent=b>0&&a>=0&&a<=b?Math.round(a/b*1000)/10+"%":"النسبة"};
+let fi=0,shown=false;const deck=()=>S.cards||(S.cards=[]);
+function tools(){const d=new Date(today()+"T12:00"),ex=S.tasks.filter(t=>t.kind=="امتحان"&&!t.done&&t.date>=today()).sort((a,b)=>a.date.localeCompare(b.date));
+$("cd").replaceChildren(...empty(ex.map(t=>row((t.sub||"")+" "+t.text+"\nفاضل "+Math.round((new Date(t.date+"T12:00")-d)/864e5)+" يوم",t.sub)),"ضيف امتحان بتاريخه من مذاكرتي"));flash()}
+function flash(){const c=deck()[fi%(deck().length||1)];if(!c)return $("flash").replaceChildren(el("div","لسه مفيش كروت","card"));
+$("flash").replaceChildren(row(c.q+(shown?"\n\n✅ "+c.a:""),"",[shown?"اللي بعده":"ورّيني الإجابة",()=>{if(shown)fi++;shown=!shown;flash()}],["مسح",()=>{S.cards=deck().filter(x=>x!=c);shown=false;save();flash()}]))}
+$("fadd").onclick=()=>{const q=$("fq").value.trim(),a=$("fa").value.trim();if(!q||!a)return;deck().push({q,a});$("fq").value=$("fa").value="";save();flash()};
+const voices=()=>(window.speechSynthesis?.getVoices()||[]).filter(v=>v.lang.toLowerCase().startsWith("ar")).sort((a,b)=>/eg/i.test(b.lang)-/eg/i.test(a.lang));
+speak=t=>{if(mute||!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/\p{Extended_Pictographic}|[«»•\uFE0F]/gu,"")),v=voices(),p=v.find(x=>x.name==S.voice)||v[0];if(p)u.voice=p;u.lang=p?.lang||"ar-EG";u.pitch=1+(PERS[S.pet][1]-1)*.3;u.rate=1.05;speechSynthesis.speak(u)};
+const vs=el("select","");vs.setAttribute("aria-label","صوت صاحبك");const vfill=()=>{const v=voices();vs.replaceChildren(...(v.length?v:[{name:""}]).map(x=>{const o=el("option",x.name?x.name+" ("+x.lang+")":"مفيش صوت عربي على الجهاز");o.value=x.name;return o}));if(S?.voice)vs.value=S.voice};
+vs.onchange=()=>{S.voice=vs.value;save()};if(window.speechSynthesis)speechSynthesis.onvoiceschanged=vfill;
+queueMicrotask(()=>document.querySelector('[data-t="الإعدادات"]').append(el("h3","🔊 الصوت"),vs,mk("جرّب الصوت",()=>{vfill();talk("أهلاً يا صاحبي، عامل إيه النهارده؟ يلا بينا نذاكر")})));
+const SUBJECTS=["كل المواد","عربي","إنجليزي","فرنساوي","ألماني","رياضيات","فيزياء","كيمياء","أحياء","علوم","تاريخ","جغرافيا","فلسفة ومنطق","علم نفس","برمجة","محاسبة","اقتصاد","دين"];
+const MODES={"اشرحلي":"اشرح الفكرة ببساطة بمثال من الحياة، وبعدها اسأل سؤال صغير تتأكد بيه إنه فهم","حل معايا":"متديش الحل مرة واحدة، امشي خطوة خطوة واستنى محاولته","اختبرني":"اسأل سؤال واحد كل مرة، وصحّح إجابته واشرح الغلط","لخّص":"لخّص في نقط قصيرة وأهم القوانين أو التعريفات"};
+const pickSub=el("select",""),pickMode=el("select","");pickSub.setAttribute("aria-label","المادة");pickMode.setAttribute("aria-label","طريقة المدرّس");
+for(const[sel,list]of[[pickSub,SUBJECTS],[pickMode,Object.keys(MODES)]])for(const n of list){const o=el("option",n);o.value=n;sel.append(o)}
+function tutor(){return `إنت كمان مدرّس شاطر في كل المواد الدراسية. المادة المختارة: ${pickSub.value}. طريقتك: ${MODES[pickMode.value]}. لو السؤال ناقص (الصف الدراسي أو نص المسألة) اسأل عنه. راجع حساباتك، ولو مش متأكد من معلومة قول كده بصراحة ومتخترعش، ونبّه إنه يراجع كتاب المدرسة. اكتب من غير رموز ماركداون`}
+const teach=el("div","","g");teach.style.gridTemplateColumns="1fr 1fr";teach.append(pickSub,pickMode);$("log").before(teach);
 if(window.claude)claude.use("sample").then(x=>ai=x);
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
