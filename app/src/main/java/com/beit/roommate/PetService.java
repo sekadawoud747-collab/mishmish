@@ -43,6 +43,58 @@ public class PetService extends Service {
     long lastTouch = System.currentTimeMillis();
     long brk;
     int askUntil;
+    int act;
+    int actUntil;
+    int prayUntil;
+    int season;
+    int plugged = -1;
+    long sleptDay;
+
+    /** Sentences in order; every fourth one is from the season, every third from the person's own list. */
+    String nextLine() {
+        int n = prefs().getInt("line", 0);
+        prefs().edit().putInt("line", n + 1).apply();
+        String mine = prefs().getString("mine", "");
+        if (!mine.isEmpty() && n % 3 == 0) {
+            String[] m = mine.split("\n");
+            return m[n / 3 % m.length];
+        }
+        if (season != Season.NONE && n % 4 == 1) return Season.LINES[season][n / 4 % Season.LINES[season].length];
+        return CHAT[n % CHAT.length];
+    }
+
+    void daily() {
+        if (t % 600 == 20) season = Season.now();
+        if (t % 50 == 0) {
+            Intent b = registerReceiver(null, new IntentFilter("android.intent.action.BATTERY_CHANGED"));
+            int now = b != null && b.getIntExtra("plugged", 0) != 0 ? 1 : 0;
+            if (plugged == 0 && now == 1) {
+                say("يا سلام، شحن!", 40);
+                danceUntil = t + 50;
+            }
+            plugged = now;
+        }
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        long day = c.get(java.util.Calendar.DAY_OF_YEAR);
+        if (c.get(java.util.Calendar.HOUR_OF_DAY) < 5 && day != sleptDay && System.currentTimeMillis() - lastTouch > 600000L) {
+            sleptDay = day;
+            say("تصبح على خير", 40);
+            sleep = true;
+        }
+    }
+    static final String[] AZKAR = {"سبحان الله", "الحمد لله", "لا إله إلا الله", "الله أكبر", "استغفر الله", "لا حول ولا قوة إلا بالله",
+            "سبحان الله وبحمده، سبحان الله العظيم", "اللهم صل وسلم على سيدنا محمد", "حسبي الله ونعم الوكيل", "رب اشرح لي صدري", "رب زدني علما", "اللهم إنك عفو تحب العفو فاعف عني"};
+    static final String[] JOKES = {"بخيل وقع من البلكونة، قفل النور وهو نازل", "مدرس رياضة خلف ولدين، سماهم س و ص",
+            "واحد بيسأل صاحبه: الساعة كام؟ قال له: لسه ماشترتهاش", "بخيل عزم صاحبه على شاي، قال له: هات السكر معاك",
+            "مرة واحد نام على ودنه، صحي لقاها بتشتكي"};
+    static final String[] ACTS = {"هقرا شوية", "وقت الشاي", "تعالى يا قطة", "رايح الجيم", "ناكل لقمة", "هدندن شوية"};
+
+    void startAct(int which) {
+        act = which;
+        actUntil = t + 150;
+        sleep = false;
+        say(ACTS[which], 40);
+    }
     int angryUntil;
     int heartUntil;
     android.speech.tts.TextToSpeech tts;
@@ -102,10 +154,11 @@ public class PetService extends Service {
             }
             PetService.this.checkStudy();
             PetService.this.care();
-            boolean busy = PetService.this.sad || (PetService.this.t < PetService.this.sceneUntil && PetService.this.scene < 2) || PetService.this.study != 0 || PetService.this.sleep || PetService.this.drag || PetService.this.t < PetService.this.koUntil || PetService.this.t < PetService.this.shootUntil || PetService.this.shootAt > 0;
+            PetService.this.daily();
+            boolean busy = PetService.this.t < PetService.this.prayUntil || PetService.this.t < PetService.this.actUntil || PetService.this.sad || (PetService.this.t < PetService.this.sceneUntil && PetService.this.scene < 2) || PetService.this.study != 0 || PetService.this.sleep || PetService.this.drag || PetService.this.t < PetService.this.koUntil || PetService.this.t < PetService.this.shootUntil || PetService.this.shootAt > 0;
             if (!busy && PetService.this.t > PetService.this.sayUntil && !PetService.this.prefs().getBoolean("quiet", false) && Math.random() < 0.006d) {
                 String who = PetService.this.prefs().getString("name", "");
-                PetService.this.talk(CHAT[(int) (Math.random() * CHAT.length)] + (who.isEmpty() || Math.random() < 0.5 ? "" : " يا " + who));
+                PetService.this.talk(PetService.this.nextLine() + (who.isEmpty() || Math.random() < 0.5 ? "" : " يا " + who));
             }
             if (!busy && !PetService.this.music && PetService.this.t > PetService.this.danceUntil) {
                 if (Math.random() < 0.002d) {
@@ -310,6 +363,9 @@ public class PetService extends Service {
                     prefs().edit().putString("prayed", key).apply();
                     danceUntil = 0;
                     say("أذان " + Prayer.NAMES[i] + "، قوم صلي", 150);
+                    prayUntil = t + 400;
+                    sceneUntil = actUntil = 0;
+                    sleep = false;
                 }
             }
         }
@@ -334,7 +390,49 @@ public class PetService extends Service {
             prefs().edit().putLong("remindAt", 0).apply();
             say("افتكر: " + prefs().getString("remind", ""), 150);
         }
+        if (prefs().getBoolean("doit", false)) {
+            prefs().edit().putBoolean("doit", false).apply();
+            startAct((act + 1) % ACTS.length);
+            return;
+        }
+        java.util.Calendar date = java.util.Calendar.getInstance();
+        String today = date.get(java.util.Calendar.DAY_OF_MONTH) + "/" + (date.get(java.util.Calendar.MONTH) + 1);
+        if (today.equals(prefs().getString("bday", "")) && t % 900 == 30) {
+            say("كل سنة وأنت طيب، عيد ميلاد سعيد ♥", 60);
+            danceUntil = t + 150;
+            heartUntil = t + 60;
+            return;
+        }
+        String news = prefs().getString("news", "");
+        if (!news.isEmpty()) {
+            prefs().edit().putString("news", "").apply();
+            say(news, 50);
+            danceUntil = t + 50;
+            return;
+        }
+        if (prefs().getBoolean("joke", false)) {
+            prefs().edit().putBoolean("joke", false).apply();
+            say(JOKES[(int) (Math.random() * JOKES.length)], 70);
+            return;
+        }
         if (t < sayUntil) return;
+        if (t % 3000 == 1500) {
+            say(AZKAR[(int) (Math.random() * AZKAR.length)], 60);
+            return;
+        }
+        if (t % 12000 == 11900) {
+            say("ريح عينك: بص بعيد 20 ثانية", 80);
+            return;
+        }
+        if (!sad && t > actUntil && t > sceneUntil && t > danceUntil && Math.random() < 0.004d) {
+            startAct((int) (Math.random() * ACTS.length));
+            return;
+        }
+        int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+        if (t % 1200 == 600 && ((hr >= 6 && hr < 10) || (hr >= 16 && hr < 19))) {
+            say(hr < 10 ? "متنساش أذكار الصباح" : "متنساش أذكار المسا", 60);
+            return;
+        }
         if (now - lastTouch > 3 * 3600000L && t % 900 == 450) {
             say("وحشتني.. دوس عليا", 50);
             return;
@@ -577,7 +675,7 @@ public class PetService extends Service {
                 c.save();
                 float cx = this.px * (x + 8), cy = this.px * (y + 11);
                 if (dance) {
-                    int move = (this.t / 50) % 7;
+                    int move = (this.t / 40) % 13;
                     float wave = (float) Math.sin(this.t * 0.7);
                     if (move == 1) c.scale((float) Math.cos(this.t * 0.6) < 0 ? -1 : 1, 1, cx, cy);
                     else if (move == 2) c.translate(0, -Math.abs(wave) * this.px * 6);
@@ -585,11 +683,64 @@ public class PetService extends Service {
                     else if (move == 4) c.translate(wave * this.px * 6, 0);
                     else if (move == 5) c.rotate((this.t % 12) * 30, cx, cy);
                     else if (move == 6) c.scale(1 - wave * 0.15f, 1 + wave * 0.15f, cx, this.px * (y + 22));
+                    else if (move == 7) c.skew(wave * 0.25f, 0);
+                    else if (move == 8) { c.translate(wave * this.px * 4, -Math.abs(wave) * this.px * 4); c.rotate(wave * 20, cx, cy); }
+                    else if (move == 9) c.scale(0.75f + Math.abs(wave) * 0.35f, 0.75f + Math.abs(wave) * 0.35f, cx, this.px * (y + 22));
+                    else if (move == 10) c.translate((this.t / 3 % 4 - 1.5f) * this.px * 3, this.t % 2 * this.px);
+                    else if (move == 11) c.scale(1, 0.7f + Math.abs(wave) * 0.3f, cx, this.px * (y + 22));
+                    else if (move == 12) c.rotate(wave * 45, cx, cy);
+                } else if (this.t < this.actUntil && this.act == 3) {
+                    c.translate(0, -Math.abs((float) Math.sin(this.t * 0.6)) * this.px * 4);
+                } else if (this.t < this.prayUntil) {
+                    // standing, bowing, prostrating, sitting
+                    float[] tall = {1f, 0.75f, 0.5f, 0.7f};
+                    r(c, 0xff1f6f4a, x - 1, y + 20, 18, 3);
+                    c.scale(1, tall[(this.t / 25) % 4], cx, this.px * (y + 21));
                 } else if (angry) {
                     c.translate((this.t % 2 == 0 ? -1 : 1) * this.px, 0);
                 }
+                boolean walking = !dance && !this.drag && this.study == 0 && this.t >= this.prayUntil && this.t >= this.actUntil
+                        && (Math.abs(this.gx - this.lp.x) > this.px * 2 || Math.abs(this.gy - this.lp.y) > this.px * 2);
+                if (walking) {
+                    float swing = (float) Math.sin(this.t * 1.3) * 30;
+                    c.translate(0, -Math.abs(swing) / 30 * this.px);
+                    c.rotate(this.gx > this.lp.x ? 4 : -4, cx, this.px * (y + 22));
+                    for (int side = -1; side <= 1; side += 2) {
+                        c.save();
+                        float hx = cx + side * this.px * 2, hy = this.px * (y + 16);
+                        c.rotate(side * swing, hx, hy);
+                        this.paint.setColor(side < 0 ? 0xff3d4663 : 0xff505b80);
+                        c.drawRect(hx - this.px * 1.5f, hy, hx + this.px * 1.5f, hy + this.px * 5, this.paint);
+                        this.paint.setColor(0xff1b1010);
+                        c.drawRect(hx - this.px * 1.5f, hy + this.px * 5, hx + this.px * (this.gx > this.lp.x ? 2.5f : 1.5f), hy + this.px * 6.5f, this.paint);
+                        c.restore();
+                    }
+                    c.clipRect(0, 0, this.px * 28, this.px * (y + (Sprite.girl ? 20 : 16)));
+                }
                 Sprite.draw(c, this.paint, this.px * x, this.px * y, this.px, fit2, (((Math.abs(this.gx - this.lp.x) > this.px * 2 || Math.abs(this.gy - this.lp.y) > this.px * 2) ? 1 : i2) != 0 || this.drag || dance) ? f : i2);
                 c.restore();
+                if (!dance && this.t < this.actUntil && this.study == 0) {
+                    this.extras.prop(c, this.act);
+                }
+                if (this.season == Season.RAMADAN) {
+                    r(c, 0xffc9a227, 2, 19, 1, 3);
+                    r(c, 0xffc9a227, 0, 22, 5, 2);
+                    r(c, this.t / 5 % 2 == 0 ? 0xffffe066 : 0xffffb703, 1, 24, 3, 6);
+                    r(c, 0xffc9a227, 0, 30, 5, 2);
+                } else if (this.season == Season.ADHA) {
+                    r(c, 0xfff1ece2, 0, 26, 8, 5);
+                    r(c, 0xff4a3728, 6, 23, 4, 4);
+                    r(c, 0xff4a3728, 1, 31, 1, 3);
+                    r(c, 0xff4a3728, 6, 31, 1, 3);
+                } else if (this.season == Season.FITR) {
+                    r(c, 0xffd9a441, 0, 30, 7, 3);
+                    r(c, 0xffffffff, 1, 29, 5, 1);
+                } else if (this.season == Season.NATIONAL) {
+                    r(c, 0xff8a5a2b, 1, 20, 1, 13);
+                    r(c, 0xffce1126, 2, 20, 6, 2);
+                    r(c, 0xffffffff, 2, 22, 6, 2);
+                    r(c, 0xff111111, 2, 24, 6, 2);
+                }
                 if (angry) {
                     r(c, -2088896, x + 15, y - 2, 1, 4);
                     r(c, -2088896, x + 17, y - 2, 1, 4);

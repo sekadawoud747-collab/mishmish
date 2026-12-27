@@ -11,12 +11,14 @@ final class Sprite {
 
     static boolean girl;
     static boolean glasses;
+    static int acc;
     static final int[] HAIRS = {0xff4a2b1d, 0xff1b1b1b, 0xffd9a441, 0xffa23b12, 0xff6a3fb5};
     static int hair = HAIRS[0];
 
     static void load(android.content.SharedPreferences s) {
         girl = s.getBoolean("girl", false);
         glasses = s.getBoolean("glasses", false);
+        acc = s.getInt("acc", 0);
         hair = HAIRS[s.getInt("hair", 0) % HAIRS.length];
     }
 
@@ -107,6 +109,17 @@ final class Sprite {
             y++;
         }
         if (girl) girlExtras(c, p, left, top, cell);
+        if (acc == 1) {
+            box(c, p, 0xff222831, left, top, cell, 3, 0, 10, 1);
+            box(c, p, 0xff00adb5, left, top, cell, 1, 4, 2, 5);
+            box(c, p, 0xff00adb5, left, top, cell, 13, 4, 2, 5);
+        } else if (acc == 2) {
+            box(c, p, 0xff2563eb, left, top, cell, 3, 0, 10, 3);
+            box(c, p, 0xff1d4ed8, left, top, cell, 9, 2, 7, 1);
+        } else if (acc == 3) {
+            box(c, p, 0xfffacc15, left, top, cell, 4, 0, 8, 2);
+            for (int k = 4; k <= 11; k += 3) box(c, p, 0xfffacc15, left, top, cell, k, -2, 1, 2);
+        }
         if (glasses) {
             for (int gx = 4; gx <= 8; gx += 4) {
                 box(c, p, 0xff222222, left, top, cell, gx, 4, 4, 1);

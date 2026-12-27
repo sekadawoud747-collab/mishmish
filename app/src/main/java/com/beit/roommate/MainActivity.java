@@ -107,6 +107,14 @@ public class MainActivity extends Activity {
       prefs().edit().putInt("city", city).apply();
       Toast.makeText(this, Prayer.list(city), Toast.LENGTH_LONG).show();
     });
+    button("⭐ اعمل حاجة", 0xff6f4e37, () -> say("بص عليه", prefs().edit().putBoolean("doit", true)));
+    button("📿 سبّح", 0xff2e6f57, () -> {
+      int n = prefs().getInt("tasbeeh", 0) + 1;
+      String[] z = {"سبحان الله", "الحمد لله", "الله أكبر"};
+      prefs().edit().putInt("tasbeeh", n).apply();
+      Toast.makeText(this, z[(n - 1) / 33 % 3] + "  " + ((n - 1) % 33 + 1) + " / 33", Toast.LENGTH_SHORT).show();
+    });
+    button("😂 قول نكتة", 0xff6f4e37, () -> say("اسمع دي", prefs().edit().putBoolean("joke", true)));
     button("⚽ ارمي الكورة", 0xff2e6f57, () -> say("دوس على الكورة وارميها", prefs().edit().putBoolean("ball", true)));
     button("📊 ذاكرت قد إيه؟", 0xff3d4a73, () -> Toast.makeText(this, Extras.report(prefs()), Toast.LENGTH_LONG).show());
     section("فكرني");
@@ -117,6 +125,49 @@ public class MainActivity extends Activity {
       String m = mins.getText().toString();
       if (!m.matches("[0-9]{1,4}") || what.length() == 0) { Toast.makeText(this, "اكتب الحاجة وعدد الدقايق", Toast.LENGTH_SHORT).show(); return; }
       say("ماشي", prefs().edit().putString("remind", what.getText().toString()).putLong("remindAt", System.currentTimeMillis() + Integer.parseInt(m) * 60000L));
+    });
+    button("🎧 إكسسوار", 0, () -> { prefs().edit().putInt("acc", (prefs().getInt("acc", 0) + 1) % 4).apply(); preview.invalidate(); });
+    section("جمل من عندك");
+    EditText mine = new EditText(this);
+    mine.setHint("اكتب جملة يقولها"); mine.setTextColor(0xff3d2415); mine.setHintTextColor(Color.GRAY); box.addView(mine);
+    button("✍️ ضيف الجملة", 0, () -> {
+      String text = mine.getText().toString().trim();
+      if (text.isEmpty()) return;
+      String old = prefs().getString("mine", "");
+      say("اتضافت", prefs().edit().putString("mine", old.isEmpty() ? text : old + "\n" + text));
+      mine.setText("");
+    });
+    section("ألعاب وإنجازات");
+    button("🥤 شربت كوباية", 0, () -> {
+      String key = "cups" + Extras.day(0);
+      int n = prefs().getInt(key, 0) + 1;
+      prefs().edit().putInt(key, n).putInt("cupsAll", prefs().getInt("cupsAll", 0) + 1).putString("news", n == 8 ? "برافو! 8 كوبايات" : "بالهنا، دي رقم " + n).apply();
+      Toast.makeText(this, n + " / 8", Toast.LENGTH_SHORT).show();
+    });
+    button("✂️ حجر ورقة مقص", 0, () -> {
+      String[] c = {"حجر", "ورقة", "مقص"};
+      new android.app.AlertDialog.Builder(this).setTitle("اختار").setItems(c, (d, me) -> {
+        int he = (int) (Math.random() * 3), r = (me - he + 3) % 3;
+        String out = r == 0 ? "تعادل، تاني!" : r == 1 ? "كسبتني المرة دي" : "أنا كسبت!";
+        prefs().edit().putInt("wins", prefs().getInt("wins", 0) + (r == 1 ? 1 : 0)).putString("news", out).apply();
+        Toast.makeText(this, "هو: " + c[he] + " - " + out, Toast.LENGTH_LONG).show();
+      }).show();
+    });
+    button("🏅 الأوسمة", 0, () -> {
+      String[] names = {"بطل المذاكرة: 4 جلسات", "المسبّح: 99 تسبيحة", "صديق المية: 30 كوباية", "ملك اللعبة: 10 مكاسب"};
+      int[] have = {prefs().getInt("points", 0), prefs().getInt("tasbeeh", 0), prefs().getInt("cupsAll", 0), prefs().getInt("wins", 0)};
+      int[] goal = {4, 99, 30, 10};
+      StringBuilder b = new StringBuilder();
+      for (int k = 0; k < 4; k++) b.append(have[k] >= goal[k] ? "🏅 " : "🔒 ").append(names[k]).append(" (").append(Math.min(have[k], goal[k])).append(")\n");
+      new android.app.AlertDialog.Builder(this).setTitle("الأوسمة").setMessage(b).show();
+    });
+    EditText bday = new EditText(this);
+    bday.setHint("عيد ميلادك: يوم/شهر"); bday.setText(prefs().getString("bday", "")); bday.setTextColor(0xff3d2415); bday.setHintTextColor(Color.GRAY); box.addView(bday);
+    row = null;
+    button("🎂 احفظ ميلادي", 0, () -> {
+      String[] d = bday.getText().toString().trim().split("[^\\p{Nd}]+");
+      if (d.length != 2 || d[0].isEmpty()) { Toast.makeText(this, "اكتبها كده: 15/3", Toast.LENGTH_SHORT).show(); return; }
+      say("اتحفظ", prefs().edit().putString("bday", Integer.parseInt(d[0]) + "/" + Integer.parseInt(d[1])));
     });
     button("⏹️ وقّفه", 0xff4a3a30, () -> { prefs().edit().putBoolean("on", false).apply(); stopService(new Intent(this, PetService.class)); });
   }
