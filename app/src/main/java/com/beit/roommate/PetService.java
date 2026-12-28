@@ -47,6 +47,7 @@ public class PetService extends Service {
     int actUntil;
     int nextAct = 300;
     int nextJoke = 900;
+    int nextDance = 600;
     int nextZikr = 150;
     int zikr;
     int nextAsk = 450;
@@ -479,6 +480,12 @@ public class PetService extends Service {
             say(Talk.JOKES[next("joke_n") % Talk.JOKES.length], 70);
             return;
         }
+        if (free && calm && t >= nextDance) {
+            nextDance = t + 1200;
+            danceUntil = t + 240;
+            say("يلا نرقص!", 30);
+            return;
+        }
         if (free && calm && t >= nextAct) {
             nextAct = t + 500;
             // food and gym come round every other time
@@ -776,6 +783,9 @@ public class PetService extends Service {
                 }
                 Sprite.draw(c, this.paint, this.px * x, this.px * y, this.px, fit2, (((Math.abs(this.gx - this.lp.x) > this.px * 2 || Math.abs(this.gy - this.lp.y) > this.px * 2) ? 1 : i2) != 0 || this.drag || dance) ? f : i2);
                 c.restore();
+                if (dance) {
+                    Dance.draw(c, this.paint, this.px, x, y, this.t);
+                }
                 if (!dance && this.t < this.actUntil && this.study == 0) {
                     this.extras.prop(c, this.act);
                 }

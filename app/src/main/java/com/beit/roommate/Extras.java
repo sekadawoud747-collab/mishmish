@@ -105,18 +105,18 @@ final class Extras {
         if (add) {
             bubble = new TextView(s);
             bubble.setText(text);
-            bubble.setTextSize(18);
+            bubble.setTextSize(13);
             bubble.setTextColor(0xff3d2415);
             bubble.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
             bubble.setGravity(android.view.Gravity.CENTER);
-            int pad = s.px * 3;
+            int pad = s.px * 2;
             bubble.setPadding(pad, pad, pad, pad);
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
             g.setColor(0xfffbf3e6);
-            g.setCornerRadius(s.px * 6);
+            g.setCornerRadius(s.px * 4);
             g.setStroke(Math.max(2, s.px / 2), 0xffa9825a);
             bubble.setBackground(g);
-            bubble.measure(View.MeasureSpec.makeMeasureSpec(s.sw * 3 / 4, View.MeasureSpec.AT_MOST), 0);
+            bubble.measure(View.MeasureSpec.makeMeasureSpec(s.sw * 11 / 20, View.MeasureSpec.AT_MOST), 0);
             ul = window(1, 1, 24);
             ul.width = bubble.getMeasuredWidth();
             ul.height = bubble.getMeasuredHeight();
