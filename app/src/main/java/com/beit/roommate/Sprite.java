@@ -12,6 +12,8 @@ final class Sprite {
     static boolean girl;
     static boolean glasses;
     static int acc;
+    static int style = 2;
+    static final String[] STYLES = {"ناعم", "بكسل", "روش"};
     static final int[] HAIRS = {0xff4a2b1d, 0xff1b1b1b, 0xffd9a441, 0xffa23b12, 0xff6a3fb5};
     static int hair = HAIRS[0];
 
@@ -19,6 +21,7 @@ final class Sprite {
         girl = s.getBoolean("girl", false);
         glasses = s.getBoolean("glasses", false);
         acc = s.getInt("acc", 0);
+        style = s.getInt("style", 2);
         hair = HAIRS[s.getInt("hair", 0) % HAIRS.length];
     }
 
@@ -49,6 +52,19 @@ final class Sprite {
         c.drawRoundRect(l, t, r, b, radius, radius, p);
     }
 
+    static final int[] PANTS = {0xfff1ebdd, 0xff23262f, 0xff5b7fb5, 0xffc8ab82, 0xff6b7a4f};
+
+    static void leg(Canvas c, Paint p, int color, float topL, float topR, float botL, float botR, float bottom) {
+        android.graphics.Path path = new android.graphics.Path();
+        path.moveTo(topL, 15.6f);
+        path.lineTo(topR, 15.6f);
+        path.lineTo(botR, bottom);
+        path.lineTo(botL, bottom);
+        path.close();
+        p.setColor(color);
+        c.drawPath(path, p);
+    }
+
     /** A soft, rounded character on the same 16 x 22 grid as before. */
     static void smooth(Canvas c, Paint p, float left, float top, float cell, int fit, int step) {
         int skin = 0xffffd0a6, shirt = SHIRTS[fit % SHIRTS.length];
@@ -57,19 +73,27 @@ final class Sprite {
         c.translate(left, top);
         c.scale(cell, cell);
         p.setAntiAlias(true);
-        // legs and shoes
+        // wide-leg trousers and chunky trainers
         float lift = step == 1 ? 1 : 0;
-        round(c, p, 0xff3d4a73, 4.6f, 15, 7.6f, 21 - lift, 1);
-        round(c, p, 0xff4a5890, 8.4f, 15, 11.4f, 20 + lift, 1);
-        oval(c, p, 0xff2b1a10, 3.6f, 20 - lift, 7.8f, 22.2f - lift);
-        oval(c, p, 0xff2b1a10, 8.2f, 19 + lift, 12.4f, 21.2f + lift);
-        // arms, body and collar
-        round(c, p, shade, 1.6f, 10.5f, 4.4f, 15.5f, 1.4f);
-        round(c, p, shade, 11.6f, 10.5f, 14.4f, 15.5f, 1.4f);
-        oval(c, p, skin, 1.8f, 14.4f, 4.2f, 16.8f);
-        oval(c, p, skin, 11.8f, 14.4f, 14.2f, 16.8f);
-        round(c, p, shirt, 3.6f, 9.6f, 12.4f, 16.6f, 2.4f);
-        oval(c, p, 0xffffffff, 6.2f, 9.6f, 9.8f, 11.4f);
+        int pants = PANTS[fit % PANTS.length];
+        leg(c, p, pants, 5, 8.1f, 1.9f, 8.1f, 20.8f - lift);
+        leg(c, p, pants, 7.9f, 11, 7.9f, 14.1f, 20.8f - (1 - lift) * (step == 0 ? 0 : 1));
+        for (int side = 0; side < 2; side++) {
+            float x0 = side == 0 ? 1.6f : 8.2f, y0 = 20.2f - (side == 0 ? lift : 0);
+            round(c, p, 0xffffffff, x0, y0, x0 + 6.2f, y0 + 2, 1);
+            round(c, p, 0xffe4572e, x0, y0 + 1.4f, x0 + 6.2f, y0 + 2, .3f);
+        }
+        // loose open jacket over a t-shirt
+        round(c, p, shade, .8f, 10.4f, 4.2f, 15.8f, 1.6f);
+        round(c, p, shade, 11.8f, 10.4f, 15.2f, 15.8f, 1.6f);
+        oval(c, p, skin, 1.2f, 15, 3.6f, 17.2f);
+        oval(c, p, skin, 12.4f, 15, 14.8f, 17.2f);
+        round(c, p, 0xff222831, 4.4f, 9.8f, 11.6f, 16, 1);
+        round(c, p, shirt, 2.8f, 9.6f, 6.6f, 16.8f, 1.6f);
+        round(c, p, shirt, 9.4f, 9.6f, 13.2f, 16.8f, 1.6f);
+        round(c, p, 0xfffbf3e6, 5.4f, 9.4f, 6.9f, 12, .7f);
+        round(c, p, 0xfffbf3e6, 9.1f, 9.4f, 10.6f, 12, .7f);
+        oval(c, p, 0xfffacc15, 7.4f, 11.8f, 8.6f, 13);
         // head, ears, hair
         oval(c, p, hair, 1.8f, -0.4f, 14.2f, 9);
         oval(c, p, skin, 1.7f, 5, 3.7f, 7.6f);
@@ -96,11 +120,69 @@ final class Sprite {
         c.restore();
     }
 
+    /** The original square-by-square look. */
+    static void pixel(Canvas c, Paint p, float left, float top, float cell, int fit, int step) {
+        int shirt = SHIRTS[fit % SHIRTS.length];
+        for (int y = 0; y < 22; y++) {
+            String line = y < 16 ? BODY[y] : LEGS[step][y - 16];
+            for (int x = 0; x < 16; x++) {
+                int color;
+                switch (line.charAt(x)) {
+                    case 'B': color = -723724; break;
+                    case 'C': color = -25206; break;
+                    case 'E': case 'K': color = -15003120; break;
+                    case 'H': color = hair; break;
+                    case 'M': color = -5754294; break;
+                    case 'P': color = PANTS[fit % PANTS.length]; break;
+                    case 'S': color = -12122; break;
+                    case 'T': color = shirt; break;
+                    case 'W': color = -1; break;
+                    case 't': color = 0xff000000 | ((shirt >> 1) & 0x7f7f7f); break;
+                    default: continue;
+                }
+                box(c, p, color, left, top, cell, x, y, 1, 1);
+            }
+        }
+    }
+
+    /** Spiky quiff, dark shades, a hood and headphones round the neck. */
+    static void cool(Canvas c, Paint p, float left, float top, float cell, int fit) {
+        int shirt = SHIRTS[fit % SHIRTS.length];
+        c.save();
+        c.translate(left, top);
+        c.scale(cell, cell);
+        p.setAntiAlias(true);
+        android.graphics.Path quiff = new android.graphics.Path();
+        quiff.moveTo(2.4f, 4.6f);
+        float[] tips = {1.6f, 1, 4.4f, 1.4f, 5, -2.4f, 7.6f, 0, 10, -3.4f, 11, -.4f, 14.4f, -1.4f, 13.4f, 2, 13.8f, 4.6f, 10, 2.6f};
+        for (int i = 0; i < tips.length; i += 2) quiff.lineTo(tips[i], tips[i + 1]);
+        quiff.close();
+        p.setColor(hair);
+        c.drawPath(quiff, p);
+        round(c, p, 0xff111111, 3.6f, 4.8f, 7.6f, 7.6f, 1.2f);
+        round(c, p, 0xff111111, 8.4f, 4.8f, 12.4f, 7.6f, 1.2f);
+        round(c, p, 0xff111111, 2.6f, 5, 13.4f, 5.6f, .3f);
+        round(c, p, 0x88ffffff, 4.2f, 5.3f, 5.4f, 5.9f, .3f);
+        round(c, p, 0x88ffffff, 9, 5.3f, 10.2f, 5.9f, .3f);
+        oval(c, p, shirt, 2.2f, 9.4f, 5.4f, 12);
+        oval(c, p, shirt, 10.6f, 9.4f, 13.8f, 12);
+        oval(c, p, 0xff00d1d1, 3.8f, 10, 6.2f, 13);
+        oval(c, p, 0xff00d1d1, 9.8f, 10, 12.2f, 13);
+        for (int i = 0; i < 7; i++) oval(c, p, 0xfffacc15, 5.6f + i * .7f, 11.6f + (3 - Math.abs(i - 3)) * .7f, 6.5f + i * .7f, 12.5f + (3 - Math.abs(i - 3)) * .7f);
+        p.setAntiAlias(false);
+        c.restore();
+    }
+
     Sprite() {
     }
 
     static void draw(Canvas c, Paint p, float left, float top, float cell, int fit, int step) {
-        smooth(c, p, left, top, cell, fit, step);
+        if (style == 1) {
+            pixel(c, p, left, top, cell, fit, step);
+        } else {
+            smooth(c, p, left, top, cell, fit, step);
+            if (style == 2) cool(c, p, left, top, cell, fit);
+        }
         if (girl) girlExtras(c, p, left, top, cell);
         if (acc == 1) {
             box(c, p, 0xff222831, left, top, cell, 3, 0, 10, 1);

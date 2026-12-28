@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.TextView;
 import android.view.WindowManager;
 
 /** Cat, throwable ball, study room and the study counter. */
@@ -24,6 +25,10 @@ final class Extras {
         cat = new View(s) {
             @Override protected void onDraw(Canvas c) {
                 float u = s.px;
+                if (s.prefs().getBoolean("dog", false)) {
+                    dog(c, u);
+                    return;
+                }
                 int fur = 0xfff29a3f, light = 0xfffff1dc, dark = 0xffc96f1e;
                 p.setAntiAlias(true);
                 p.setStyle(Paint.Style.STROKE);
@@ -82,7 +87,113 @@ final class Extras {
         return l;
     }
 
+    TextView bubble;
+    WindowManager.LayoutParams ul;
+
+    String shown;
+
+    /** Big speech bubble: a new window, with an explicit size, for every sentence. */
+    void bubble() {
+        String text = s.t < s.sayUntil ? s.say : null;
+        if (text == null || !text.equals(shown)) {
+            if (bubble != null) s.wm.removeView(bubble);
+            bubble = null;
+            shown = text;
+        }
+        if (text == null) return;
+        boolean add = bubble == null;
+        if (add) {
+            bubble = new TextView(s);
+            bubble.setText(text);
+            bubble.setTextSize(18);
+            bubble.setTextColor(0xff3d2415);
+            bubble.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            bubble.setGravity(android.view.Gravity.CENTER);
+            int pad = s.px * 3;
+            bubble.setPadding(pad, pad, pad, pad);
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setColor(0xfffbf3e6);
+            g.setCornerRadius(s.px * 6);
+            g.setStroke(Math.max(2, s.px / 2), 0xffa9825a);
+            bubble.setBackground(g);
+            bubble.measure(View.MeasureSpec.makeMeasureSpec(s.sw * 3 / 4, View.MeasureSpec.AT_MOST), 0);
+            ul = window(1, 1, 24);
+            ul.width = bubble.getMeasuredWidth();
+            ul.height = bubble.getMeasuredHeight();
+            ul.alpha = 0.8f;
+        }
+        ul.x = Math.max(0, Math.min(s.sw - ul.width, s.lp.x + s.px * 14 - ul.width / 2));
+        ul.y = Math.max(0, s.lp.y + s.px * 9 - ul.height);
+        if (add) s.wm.addView(bubble, ul); else s.wm.updateViewLayout(bubble, ul);
+    }
+
+    void dog(Canvas c, float u) {
+        int fur = 0xffc68a4e, dark = 0xff7a4a24, light = 0xfffff1dc;
+        float wag = (float) Math.sin(s.t * 1.2) * 1.2f;
+        c.save();
+        c.scale(u, u);
+        p.setAntiAlias(true);
+        p.setColor(dark);
+        p.setStrokeWidth(1.4f);
+        p.setStrokeCap(Paint.Cap.ROUND);
+        c.drawLine(3, 7, 1 + wag * .5f, 3, p);
+        Sprite.oval(c, p, fur, 2, 5, 11, 10.4f);
+        float run = Math.abs(cl.x - s.lp.x) > s.px * 2 && s.t % 4 < 2 ? .7f : 0;
+        Sprite.oval(c, p, light, 3.5f, 9 - run, 6, 11 - run);
+        Sprite.oval(c, p, light, 8, 9, 10.5f, 11);
+        Sprite.oval(c, p, fur, 6.5f, .8f, 13.5f, 7.8f);
+        Sprite.oval(c, p, dark, 5.6f, 1, 7.8f, 6.5f);
+        Sprite.oval(c, p, dark, 12.2f, 1, 14, 6.5f);
+        Sprite.oval(c, p, light, 8, 4.4f, 12.4f, 7.6f);
+        Sprite.oval(c, p, 0xff111111, 8.4f, 2.8f, 9.4f, s.t % 40 < 3 ? 3.2f : 4.2f);
+        Sprite.oval(c, p, 0xff111111, 10.9f, 2.8f, 11.9f, s.t % 40 < 3 ? 3.2f : 4.2f);
+        Sprite.oval(c, p, 0xff111111, 9.4f, 4.7f, 11, 5.8f);
+        if (s.t % 20 < 10) Sprite.oval(c, p, 0xffe57390, 9.7f, 6.4f, 10.8f, 8.2f);
+        p.setAntiAlias(false);
+        c.restore();
+    }
+
+    View fly;
+    WindowManager.LayoutParams yl;
+    int flyUntil;
+
+    /** Now and then a butterfly crosses the screen and the character runs after it. */
+    void butterfly() {
+        if (fly == null) {
+            if (s.quiet() || s.sleep || s.study != 0 || ball != null || s.t % 1400 != 700) return;
+            fly = new View(s) {
+                @Override protected void onDraw(Canvas c) {
+                    float u = s.px, w = s.t % 4 < 2 ? 3.6f : 2;
+                    p.setAntiAlias(true);
+                    Sprite.oval(c, p, 0xffff7ac6, (4 - w) * u, u, 4 * u, 5 * u);
+                    Sprite.oval(c, p, 0xff8b5cf6, 4 * u, u, (4 + w) * u, 5 * u);
+                    Sprite.oval(c, p, 0xff3d2415, 3.6f * u, u, 4.4f * u, 6 * u);
+                    p.setAntiAlias(false);
+                }
+            };
+            yl = window(8, 7, 24);
+            yl.alpha = 0.8f;
+            flyUntil = s.t + 160;
+            s.wm.addView(fly, yl);
+            s.say("الله، فراشة!", 30);
+        }
+        float k = 1 - (flyUntil - s.t) / 160f;
+        yl.x = (int) (k * (s.sw - s.px * 8));
+        yl.y = (int) (s.sh * 0.45 + Math.sin(k * 18) * s.sh * 0.08);
+        s.wm.updateViewLayout(fly, yl);
+        fly.invalidate();
+        s.gx = Math.max(0, yl.x - s.px * 14);
+        s.gy = Math.max(0, yl.y - s.px * 14);
+        if (s.t >= flyUntil || s.quiet()) {
+            s.wm.removeView(fly);
+            fly = null;
+        }
+    }
+
     void tick() {
+        butterfly();
+        bubble();
+        cat.setVisibility(s.quiet() ? View.GONE : View.VISIBLE);
         int tx = Math.max(0, s.lp.x - s.px * 10), ty = s.lp.y + s.px * 23;
         if (s.friend != null && s.t < s.sceneUntil && s.scene == 2) {
             tx = s.flp.x + s.px * 24;
@@ -176,6 +287,8 @@ final class Extras {
 
     void remove() {
         removeBall();
+        if (fly != null) s.wm.removeView(fly);
+        if (bubble != null) s.wm.removeView(bubble);
         s.wm.removeView(cat);
     }
 
@@ -209,9 +322,18 @@ final class Extras {
             box(c, 0xff1b1b1b, 1, 22 - up, 3, 5);
             box(c, 0xff1b1b1b, 24, 22 - up, 3, 5);
         } else if (act == 4) {
-            box(c, 0xffeeeeee, 9, 26, 10, 3);
-            box(c, 0xffd9a441, 10, 24, 8, 2);
-            box(c, 0xffb71c1c, 13, 23, 2, 1);
+            // the plate slides in, then the food gets smaller with every bite
+            int gone = 150 - (s.actUntil - s.t);
+            int slide = Math.max(0, 20 - gone * 2);
+            int left = Math.max(0, 8 - Math.max(0, gone - 20) / 15);
+            box(c, 0xff8a5a2b, 6 + slide, 30, 16, 1);
+            box(c, 0xffeeeeee, 9 + slide, 28, 10, 2);
+            box(c, 0xffd9a441, 10 + slide, 26, left, 2);
+            box(c, 0xffb71c1c, 10 + slide, 25, left / 2, 1);
+            if (gone > 20 && left > 0 && s.t % 8 < 4) {
+                box(c, 0xffd9a441, 13, 20, 2, 2);
+                box(c, 0xfff2c7a0, 15, 21, 2, 3);
+            }
         } else {
             box(c, 0xff8d5a2b, 9, 23, 8, 7);
             box(c, 0xff2b1a10, 12, 25, 2, 2);

@@ -760,10 +760,16 @@ public class PetService extends Service {
                         c.save();
                         float hx = cx + side * this.px * 2, hy = this.px * (y + 16);
                         c.rotate(side * swing, hx, hy);
-                        this.paint.setColor(side < 0 ? 0xff3d4663 : 0xff505b80);
-                        c.drawRect(hx - this.px * 1.5f, hy, hx + this.px * 1.5f, hy + this.px * 5, this.paint);
-                        this.paint.setColor(0xff1b1010);
-                        c.drawRect(hx - this.px * 1.5f, hy + this.px * 5, hx + this.px * (this.gx > this.lp.x ? 2.5f : 1.5f), hy + this.px * 6.5f, this.paint);
+                        android.graphics.Path leg = new android.graphics.Path();
+                        leg.moveTo(hx - this.px * 1.5f, hy);
+                        leg.lineTo(hx + this.px * 1.5f, hy);
+                        leg.lineTo(hx + this.px * 2.8f, hy + this.px * 5);
+                        leg.lineTo(hx - this.px * 2.8f, hy + this.px * 5);
+                        leg.close();
+                        this.paint.setColor(Sprite.PANTS[fit2 % Sprite.PANTS.length]);
+                        c.drawPath(leg, this.paint);
+                        this.paint.setColor(0xffffffff);
+                        c.drawRect(hx - this.px * 2.6f, hy + this.px * 5, hx + this.px * 3, hy + this.px * 6.5f, this.paint);
                         c.restore();
                     }
                     c.clipRect(0, 0, this.px * 28, this.px * (y + (Sprite.girl ? 20 : 16)));

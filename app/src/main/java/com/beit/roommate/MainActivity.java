@@ -161,6 +161,11 @@ public class MainActivity extends Activity {
       say("اتحفظ", prefs().edit().putString("bday", Integer.parseInt(d[0]) + "/" + Integer.parseInt(d[1])));
     });
     button("🐶 قطة / كلب", 0, () -> { boolean d = !prefs().getBoolean("dog", false); say(d ? "صاحبك دلوقتي كلب" : "صاحبتك دلوقتي قطة", prefs().edit().putBoolean("dog", d)); });
+    button("🧑 غيّر الشخصية", 0, () -> {
+      int n = (prefs().getInt("style", 2) + 1) % Sprite.STYLES.length;
+      say("الشخصية: " + Sprite.STYLES[n], prefs().edit().putInt("style", n));
+      preview.invalidate();
+    });
     button("⏹️ وقّفه", 0xff4a3a30, () -> { prefs().edit().putBoolean("on", false).apply(); stopService(new Intent(this, PetService.class)); });
   }
 
