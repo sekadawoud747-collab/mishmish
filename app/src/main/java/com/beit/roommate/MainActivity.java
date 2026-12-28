@@ -87,7 +87,6 @@ public class MainActivity extends Activity {
     section("المذاكرة والعناية");
     button("📚 ذاكر معايا 25 دقيقة", 0xff2e6f57, () -> say("يلا على المكتب", prefs().edit().putLong("studyEnd", System.currentTimeMillis() + 25 * 60000L)));
     button("🤫 وضع هادي (شغّل/اقفل)", 0xff3d4a73, () -> { boolean q = !prefs().getBoolean("quiet", false); say(q ? "الهادي شغال" : "الهادي اتقفل", prefs().edit().putBoolean("quiet", q)); });
-    button("🍕 أكّله", 0xff6f4e37, () -> say("بالهنا", prefs().edit().putLong("fed", System.currentTimeMillis())));
     button("💧 تذكير المية (شغّل/اقفل)", 0xff3d4a73, () -> { boolean w = !prefs().getBoolean("water", true); say(w ? "هفكرك تشرب" : "اتقفل", prefs().edit().putBoolean("water", w)); });
     button("👦👧 ولد / بنت", 0xff6f4e37, () -> {
       boolean g = !prefs().getBoolean("girl", false);
@@ -107,14 +106,6 @@ public class MainActivity extends Activity {
       prefs().edit().putInt("city", city).apply();
       Toast.makeText(this, Prayer.list(city), Toast.LENGTH_LONG).show();
     });
-    button("⭐ اعمل حاجة", 0xff6f4e37, () -> say("بص عليه", prefs().edit().putBoolean("doit", true)));
-    button("📿 سبّح", 0xff2e6f57, () -> {
-      int n = prefs().getInt("tasbeeh", 0) + 1;
-      String[] z = {"سبحان الله", "الحمد لله", "الله أكبر"};
-      prefs().edit().putInt("tasbeeh", n).apply();
-      Toast.makeText(this, z[(n - 1) / 33 % 3] + "  " + ((n - 1) % 33 + 1) + " / 33", Toast.LENGTH_SHORT).show();
-    });
-    button("😂 قول نكتة", 0xff6f4e37, () -> say("اسمع دي", prefs().edit().putBoolean("joke", true)));
     button("⚽ ارمي الكورة", 0xff2e6f57, () -> say("دوس على الكورة وارميها", prefs().edit().putBoolean("ball", true)));
     button("📊 ذاكرت قد إيه؟", 0xff3d4a73, () -> Toast.makeText(this, Extras.report(prefs()), Toast.LENGTH_LONG).show());
     section("فكرني");
@@ -169,6 +160,7 @@ public class MainActivity extends Activity {
       if (d.length != 2 || d[0].isEmpty()) { Toast.makeText(this, "اكتبها كده: 15/3", Toast.LENGTH_SHORT).show(); return; }
       say("اتحفظ", prefs().edit().putString("bday", Integer.parseInt(d[0]) + "/" + Integer.parseInt(d[1])));
     });
+    button("🐶 قطة / كلب", 0, () -> { boolean d = !prefs().getBoolean("dog", false); say(d ? "صاحبك دلوقتي كلب" : "صاحبتك دلوقتي قطة", prefs().edit().putBoolean("dog", d)); });
     button("⏹️ وقّفه", 0xff4a3a30, () -> { prefs().edit().putBoolean("on", false).apply(); stopService(new Intent(this, PetService.class)); });
   }
 

@@ -45,6 +45,25 @@ public class PetService extends Service {
     int askUntil;
     int act;
     int actUntil;
+    int nextAct = 300;
+    int nextJoke = 900;
+    int nextZikr = 150;
+    int zikr;
+    int nextAsk = 450;
+    int nextRiddle = 1200;
+    int answerAt;
+    String answer;
+
+    boolean quiet() {
+        return prefs().getBoolean("quiet", false);
+    }
+
+    int next(String key) {
+        int n = prefs().getInt(key, 0);
+        prefs().edit().putInt(key, n + 1).apply();
+        return n;
+    }
+    static final String[] TASBEEH = {"سبحان الله", "الحمد لله", "لا إله إلا الله", "الله أكبر", "صلي على النبي", "استغفر الله العظيم"};
     int prayUntil;
     int season;
     int plugged = -1;
@@ -65,6 +84,7 @@ public class PetService extends Service {
 
     void daily() {
         if (t % 600 == 20) season = Season.now();
+        if (quiet()) return;
         if (t % 50 == 0) {
             Intent b = registerReceiver(null, new IntentFilter("android.intent.action.BATTERY_CHANGED"));
             int now = b != null && b.getIntExtra("plugged", 0) != 0 ? 1 : 0;
@@ -101,6 +121,7 @@ public class PetService extends Service {
 
     void speak(String text) {
         if (prefs().getBoolean("mute", false)) return;
+        if (quiet() && !text.startsWith("أذان") && !text.startsWith("افتكر")) return;
         if (tts == null) {
             tts = new android.speech.tts.TextToSpeech(this, status -> {
                 if (status != 0) return;
@@ -155,7 +176,7 @@ public class PetService extends Service {
             PetService.this.checkStudy();
             PetService.this.care();
             PetService.this.daily();
-            boolean busy = PetService.this.t < PetService.this.prayUntil || PetService.this.t < PetService.this.actUntil || PetService.this.sad || (PetService.this.t < PetService.this.sceneUntil && PetService.this.scene < 2) || PetService.this.study != 0 || PetService.this.sleep || PetService.this.drag || PetService.this.t < PetService.this.koUntil || PetService.this.t < PetService.this.shootUntil || PetService.this.shootAt > 0;
+            boolean busy = PetService.this.quiet() || PetService.this.t < PetService.this.prayUntil || PetService.this.t < PetService.this.actUntil || PetService.this.sad || (PetService.this.t < PetService.this.sceneUntil && PetService.this.scene < 2) || PetService.this.study != 0 || PetService.this.sleep || PetService.this.drag || PetService.this.t < PetService.this.koUntil || PetService.this.t < PetService.this.shootUntil || PetService.this.shootAt > 0;
             if (!busy && PetService.this.t > PetService.this.sayUntil && !PetService.this.prefs().getBoolean("quiet", false) && Math.random() < 0.006d) {
                 String who = PetService.this.prefs().getString("name", "");
                 PetService.this.talk(PetService.this.nextLine() + (who.isEmpty() || Math.random() < 0.5 ? "" : " يا " + who));
@@ -255,7 +276,7 @@ public class PetService extends Service {
                     this.last = e.getRawX();
                     if (this.stroke > PetService.this.px * 30 && PetService.this.t >= PetService.this.heartUntil) {
                         PetService.this.heartUntil = PetService.this.t + 30;
-                        PetService.this.talk("الله، بحب الطبطبة");
+                        PetService.this.talk(Talk.THANKS[(int) (Math.random() * Talk.THANKS.length)]);
                     }
                 } else if (a == 2) {
                     PetService.this.lp.x = this.ox + ((int) (e.getRawX() - this.sx));
@@ -384,7 +405,7 @@ public class PetService extends Service {
             prefs().edit().putLong("fed", now).apply();
             fed = now;
         }
-        sad = now - fed > 4 * 3600000L;
+        sad = false;
         long remindAt = prefs().getLong("remindAt", 0);
         if (remindAt != 0 && now >= remindAt) {
             prefs().edit().putLong("remindAt", 0).apply();
@@ -412,10 +433,32 @@ public class PetService extends Service {
         }
         if (prefs().getBoolean("joke", false)) {
             prefs().edit().putBoolean("joke", false).apply();
-            say(JOKES[(int) (Math.random() * JOKES.length)], 70);
+            say(Talk.JOKES[next("joke_n") % Talk.JOKES.length], 70);
             return;
         }
-        if (t < sayUntil) return;
+        if (quiet()) {
+            sceneUntil = actUntil = danceUntil = answerAt = 0;
+            return;
+        }
+        if (answerAt != 0 && t >= answerAt) {
+            answerAt = 0;
+            say("الإجابة: " + answer, 60);
+            return;
+        }
+        if (answerAt != 0 || t < sayUntil) return;
+        if (t >= nextRiddle) {
+            nextRiddle = t + 2200;
+            String[] r = Talk.RIDDLES[next("riddle_n") % Talk.RIDDLES.length];
+            answer = r[1];
+            answerAt = t + 150;
+            say("فزورة: " + r[0], 140);
+            return;
+        }
+        if (t >= nextAsk) {
+            nextAsk = t + 550;
+            say(Talk.ASK[next("ask_n") % Talk.ASK.length], 50);
+            return;
+        }
         if (t % 3000 == 1500) {
             say(AZKAR[(int) (Math.random() * AZKAR.length)], 60);
             return;
@@ -424,8 +467,25 @@ public class PetService extends Service {
             say("ريح عينك: بص بعيد 20 ثانية", 80);
             return;
         }
-        if (!sad && t > actUntil && t > sceneUntil && t > danceUntil && Math.random() < 0.004d) {
-            startAct((int) (Math.random() * ACTS.length));
+        boolean free = t > actUntil && t > sceneUntil && t > danceUntil && t >= prayUntil;
+        if (free && t >= nextZikr) {
+            nextZikr = t + 900;
+            say(TASBEEH[zikr++ % TASBEEH.length], 50);
+            return;
+        }
+        boolean calm = !prefs().getBoolean("quiet", false);
+        if (free && calm && t >= nextJoke) {
+            nextJoke = t + 1800;
+            say(Talk.JOKES[next("joke_n") % Talk.JOKES.length], 70);
+            return;
+        }
+        if (free && calm && t >= nextAct) {
+            nextAct = t + 500;
+            // food and gym come round every other time
+            int[] order = {4, 3, 0, 4, 3, 2, 1, 5};
+            int n = prefs().getInt("turn", 0);
+            prefs().edit().putInt("turn", n + 1).apply();
+            startAct(order[n % order.length]);
             return;
         }
         int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
@@ -472,7 +532,7 @@ public class PetService extends Service {
     }
 
     void updateFriend() {
-        boolean dancing = !sleep && !drag && study == 0 && t >= koUntil && (music || t < danceUntil);
+        boolean dancing = !sleep && !drag && study == 0 && t >= koUntil && (music || t < danceUntil) && !quiet();
         boolean playing = !sleep && !drag && study == 0 && t < sceneUntil;
         if (!dancing && !playing) {
             if (friend != null) {
@@ -627,20 +687,11 @@ public class PetService extends Service {
         Sprite.load(prefs());
         int fit3 = prefs().getInt("fit", 0);
         int f = (this.t / 3) % 2;
-        boolean dance = !this.sleep && this.study == 0 && (this.music || this.t < this.danceUntil);
+        boolean dance = !this.sleep && !quiet() && this.study == 0 && (this.music || this.t < this.danceUntil);
         boolean shoot = this.t < this.shootUntil;
         int i4 = -1;
         if (this.study != 0) {
             this.extras.room(c, false);
-        }
-        if (this.t < this.sayUntil) {
-            this.paint.setTextAlign(Paint.Align.CENTER);
-            this.paint.setTextSize(this.px * 3.5f);
-            this.paint.setTextSize(this.px * 3.5f * Math.min(1.0f, (this.px * 26) / this.paint.measureText(this.say)));
-            this.paint.setColor(-1);
-            c.drawRoundRect(0.0f, 0.0f, this.px * 28, this.px * 8, this.px * 3, this.px * 3, this.paint);
-            this.paint.setColor(-15003120);
-            canvas2.drawText(this.say, this.px * 14, this.px * 5.5f, this.paint);
         }
         if (this.t < this.heartUntil) {
             this.paint.setColor(0xffff3b6b);

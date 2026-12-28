@@ -39,75 +39,68 @@ final class Sprite {
         box(c, p, 0xffc0399f, left, top, cell, 2, 19, 12, 1);
     }
 
+    static void oval(Canvas c, Paint p, int color, float l, float t, float r, float b) {
+        p.setColor(color);
+        c.drawOval(l, t, r, b, p);
+    }
+
+    static void round(Canvas c, Paint p, int color, float l, float t, float r, float b, float radius) {
+        p.setColor(color);
+        c.drawRoundRect(l, t, r, b, radius, radius, p);
+    }
+
+    /** A soft, rounded character on the same 16 x 22 grid as before. */
+    static void smooth(Canvas c, Paint p, float left, float top, float cell, int fit, int step) {
+        int skin = 0xffffd0a6, shirt = SHIRTS[fit % SHIRTS.length];
+        int shade = 0xff000000 | ((shirt >> 1) & 0x7f7f7f);
+        c.save();
+        c.translate(left, top);
+        c.scale(cell, cell);
+        p.setAntiAlias(true);
+        // legs and shoes
+        float lift = step == 1 ? 1 : 0;
+        round(c, p, 0xff3d4a73, 4.6f, 15, 7.6f, 21 - lift, 1);
+        round(c, p, 0xff4a5890, 8.4f, 15, 11.4f, 20 + lift, 1);
+        oval(c, p, 0xff2b1a10, 3.6f, 20 - lift, 7.8f, 22.2f - lift);
+        oval(c, p, 0xff2b1a10, 8.2f, 19 + lift, 12.4f, 21.2f + lift);
+        // arms, body and collar
+        round(c, p, shade, 1.6f, 10.5f, 4.4f, 15.5f, 1.4f);
+        round(c, p, shade, 11.6f, 10.5f, 14.4f, 15.5f, 1.4f);
+        oval(c, p, skin, 1.8f, 14.4f, 4.2f, 16.8f);
+        oval(c, p, skin, 11.8f, 14.4f, 14.2f, 16.8f);
+        round(c, p, shirt, 3.6f, 9.6f, 12.4f, 16.6f, 2.4f);
+        oval(c, p, 0xffffffff, 6.2f, 9.6f, 9.8f, 11.4f);
+        // head, ears, hair
+        oval(c, p, hair, 1.8f, -0.4f, 14.2f, 9);
+        oval(c, p, skin, 1.7f, 5, 3.7f, 7.6f);
+        oval(c, p, skin, 12.3f, 5, 14.3f, 7.6f);
+        oval(c, p, skin, 2.7f, 1.6f, 13.3f, 11.2f);
+        android.graphics.Path fringe = new android.graphics.Path();
+        fringe.moveTo(2.4f, 5.4f);
+        fringe.cubicTo(1.6f, -1.6f, 14.4f, -1.6f, 13.6f, 5.4f);
+        fringe.cubicTo(11.6f, 4.4f, 10.4f, 3.4f, 9.6f, 2.4f);
+        fringe.cubicTo(8, 4, 5.2f, 5, 2.4f, 5.4f);
+        p.setColor(hair);
+        c.drawPath(fringe, p);
+        // eyes that blink, cheeks and smile
+        boolean blink = System.currentTimeMillis() % 3200 < 140;
+        for (float ex = 6; ex <= 10; ex += 4) {
+            oval(c, p, 0xff2b1a10, ex - .85f, blink ? 6 : 5, ex + .85f, blink ? 6.4f : 7.4f);
+            if (!blink) oval(c, p, 0xffffffff, ex - .1f, 5.3f, ex + .6f, 6);
+        }
+        oval(c, p, 0x66ff6b6b, 3.4f, 7.2f, 5.4f, 8.6f);
+        oval(c, p, 0x66ff6b6b, 10.6f, 7.2f, 12.6f, 8.6f);
+        p.setColor(0xffa83a2a);
+        c.drawArc(6.4f, 6.8f, 9.6f, 9.4f, 20, 140, false, p);
+        p.setAntiAlias(false);
+        c.restore();
+    }
+
     Sprite() {
     }
 
     static void draw(Canvas c, Paint p, float left, float top, float cell, int fit, int step) {
-        int color;
-        int y = 0;
-        while (y < 22) {
-            String row = y < 16 ? BODY[y] : LEGS[step][y - 16];
-            for (int x = 0; x < 16; x++) {
-                switch (row.charAt(x)) {
-                    case 'B':
-                        color = -723724;
-                        p.setColor(color);
-                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
-                        break;
-                    case 'C':
-                        color = -25206;
-                        p.setColor(color);
-                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
-                        break;
-                    case 'E':
-                        color = -15003120;
-                        p.setColor(color);
-                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
-                        break;
-                    case 'H':
-                        color = hair;
-                        p.setColor(color);
-                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
-                        break;
-                    case 'K':
-                        color = -15003120;
-                        p.setColor(color);
-                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
-                        break;
-                    case 'M':
-                        color = -5754294;
-                        p.setColor(color);
-                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
-                        break;
-                    case 'P':
-                        color = -12760461;
-                        p.setColor(color);
-                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
-                        break;
-                    case 'S':
-                        color = -12122;
-                        p.setColor(color);
-                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
-                        break;
-                    case 'T':
-                        color = SHIRTS[fit];
-                        p.setColor(color);
-                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
-                        break;
-                    case 'W':
-                        color = -1;
-                        p.setColor(color);
-                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
-                        break;
-                    case 't':
-                        color = ((SHIRTS[fit] >> 1) & 8355711) | (-16777216);
-                        p.setColor(color);
-                        c.drawRect(left + (x * cell), top + (y * cell), left + ((x + 1) * cell), top + ((y + 1) * cell), p);
-                        break;
-                }
-            }
-            y++;
-        }
+        smooth(c, p, left, top, cell, fit, step);
         if (girl) girlExtras(c, p, left, top, cell);
         if (acc == 1) {
             box(c, p, 0xff222831, left, top, cell, 3, 0, 10, 1);
