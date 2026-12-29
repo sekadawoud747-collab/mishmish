@@ -135,17 +135,9 @@ public class MainActivity extends Activity {
       prefs().edit().putInt(key, n).putInt("cupsAll", prefs().getInt("cupsAll", 0) + 1).putString("news", n == 8 ? "برافو! 8 كوبايات" : "بالهنا، دي رقم " + n).apply();
       Toast.makeText(this, n + " / 8", Toast.LENGTH_SHORT).show();
     });
-    button("✂️ حجر ورقة مقص", 0, () -> {
-      String[] c = {"حجر", "ورقة", "مقص"};
-      new android.app.AlertDialog.Builder(this).setTitle("اختار").setItems(c, (d, me) -> {
-        int he = (int) (Math.random() * 3), r = (me - he + 3) % 3;
-        String out = r == 0 ? "تعادل، تاني!" : r == 1 ? "كسبتني المرة دي" : "أنا كسبت!";
-        prefs().edit().putInt("wins", prefs().getInt("wins", 0) + (r == 1 ? 1 : 0)).putString("news", out).apply();
-        Toast.makeText(this, "هو: " + c[he] + " - " + out, Toast.LENGTH_LONG).show();
-      }).show();
-    });
+    button("🎣 يروح يصطاد", 0, () -> say("يلا على البركة", prefs().edit().putBoolean("fishNow", true)));
     button("🏅 الأوسمة", 0, () -> {
-      String[] names = {"بطل المذاكرة: 4 جلسات", "المسبّح: 99 تسبيحة", "صديق المية: 30 كوباية", "ملك اللعبة: 10 مكاسب"};
+      String[] names = {"بطل المذاكرة: 4 جلسات", "المسبّح: 99 تسبيحة", "صديق المية: 30 كوباية", "صياد ماهر: 10 طلعات صيد"};
       int[] have = {prefs().getInt("points", 0), prefs().getInt("tasbeeh", 0), prefs().getInt("cupsAll", 0), prefs().getInt("wins", 0)};
       int[] goal = {4, 99, 30, 10};
       StringBuilder b = new StringBuilder();
@@ -166,7 +158,13 @@ public class MainActivity extends Activity {
       say("الشخصية: " + Sprite.STYLES[n], prefs().edit().putInt("style", n));
       preview.invalidate();
     });
+    button("🧍 شكل الجسم", 0, () -> {
+      int n = (prefs().getInt("body", 1) + 1) % 3;
+      say("الجسم: " + Sprite.BODIES[n], prefs().edit().putInt("body", n));
+      preview.invalidate();
+    });
     button("⏹️ وقّفه", 0xff4a3a30, () -> { prefs().edit().putBoolean("on", false).apply(); stopService(new Intent(this, PetService.class)); });
+    TextView dev = new TextView(this); dev.setText("Developed by Dawoud"); dev.setGravity(Gravity.CENTER); dev.setTextColor(0xffa9825a); dev.setPadding(0, dp(24), 0, dp(8)); box.addView(dev);
   }
 
   void say(String msg, SharedPreferences.Editor e) { e.apply(); Toast.makeText(this, msg, Toast.LENGTH_SHORT).show(); }

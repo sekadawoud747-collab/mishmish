@@ -160,7 +160,8 @@ final class Extras {
     /** Now and then a butterfly crosses the screen and the character runs after it. */
     void butterfly() {
         if (fly == null) {
-            if (s.quiet() || s.sleep || s.study != 0 || ball != null || s.t % 1400 != 700) return;
+            if (s.quiet() || s.sleep || s.study != 0 || ball != null || !s.wantFly) return;
+            s.wantFly = false;
             fly = new View(s) {
                 @Override protected void onDraw(Canvas c) {
                     float u = s.px, w = s.t % 4 < 2 ? 3.6f : 2;
@@ -306,21 +307,59 @@ final class Extras {
         } else if (act == 2) {
             int hop = (int) (Math.abs(Math.sin(s.t * 0.5)) * 8);
             box(c, 0xffff3b6b, 20 + (int) (Math.sin(s.t * 0.25) * 4), 30 - hop, 3, 3);
-        } else if (act == 3 && s.t / 50 % 3 == 1) {
-            box(c, 0xff1b1b1b, 3, 32, 22, 2);
-            for (int k = 0; k < 6; k++) box(c, 0xff9ca3af, 4 + (k * 4 + 24 - s.t % 4) % 20, 32, 2, 1);
-            box(c, 0xff6b7280, 24, 20, 1, 12);
-            box(c, 0xff22c55e, 22, 19, 5, 2);
-        } else if (act == 3 && s.t / 50 % 3 == 2) {
-            int hit = s.t / 3 % 2 * 2;
-            box(c, 0xff6b7280, 23 + hit, 6, 1, 12);
-            box(c, 0xffb91c1c, 21 + hit, 18, 5, 11);
-            box(c, 0xffef4444, 17 + hit, 22, 4, 3);
         } else if (act == 3) {
-            int up = s.t / 4 % 2 * 5;
-            box(c, 0xff455a64, 2, 24 - up, 24, 1);
-            box(c, 0xff1b1b1b, 1, 22 - up, 3, 5);
-            box(c, 0xff1b1b1b, 24, 22 - up, 3, 5);
+            // both arms push the barbell up and down
+            int up = (int) (Math.abs(Math.sin(s.t * 0.45)) * 13);
+            int bar = 24 - up;
+            p.setColor(0xfff2c7a0);
+            p.setStrokeWidth(s.px * 1.8f);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            float u = s.px;
+            for (int side = -1; side <= 1; side += 2) {
+                float shoulder = 14 + side * 5, elbow = 14 + side * (9 - up * 0.2f), hand = 14 + side * 7;
+                c.drawLine(shoulder * u, 23 * u, elbow * u, (26 - up * 0.55f) * u, p);
+                c.drawLine(elbow * u, (26 - up * 0.55f) * u, hand * u, bar * u, p);
+            }
+            box(c, 0xff9ca3af, 2, bar, 24, 1);
+            box(c, 0xff1b1b1b, 1, bar - 2, 3, 5);
+            box(c, 0xff1b1b1b, 24, bar - 2, 3, 5);
+            if (up > 11) box(c, 0xff7dd3fc, 22, 12, 1, 2);
+        } else if (act == 6) {
+            // chef hat, stove, flame and a pan that tosses the food
+            int toss = (int) (Math.abs(Math.sin(s.t * 0.5)) * 6);
+            box(c, 0xffffffff, 10, 8, 8, 4);
+            box(c, 0xffffffff, 9, 6, 10, 3);
+            box(c, 0xff9ca3af, 18, 27, 10, 7);
+            box(c, 0xff374151, 20, 29, 6, 4);
+            box(c, s.t % 4 < 2 ? 0xffff7a00 : 0xffffd23f, 21, 25, 4, 2);
+            box(c, 0xff111827, 18, 24, 8, 1);
+            box(c, 0xff111827, 14, 24, 4, 1);
+            box(c, 0xffd9a441, 20, 22 - toss, 2, 2);
+            box(c, 0xff2e8b57, 23, 23 - toss, 2, 1);
+            box(c, 0x66ffffff, 24, 18 - s.t % 6, 2, 2);
+        } else if (act == 7) {
+            // a pond, a rod and a fish that jumps out
+            float u = s.px;
+            Sprite.oval(c, p, 0xff38bdf8, 0, 28 * u, 14 * u, 34 * u);
+            p.setColor(0xff8a5a2b);
+            p.setStrokeWidth(u);
+            c.drawLine(12 * u, 25 * u, 3 * u, 16 * u, p);
+            p.setColor(0xfff1f5f9);
+            p.setStrokeWidth(u * 0.3f);
+            c.drawLine(3 * u, 16 * u, 3 * u, 30 * u, p);
+            int left = s.actUntil - s.t;
+            if (left < 50) {
+                int jump = (int) (Math.abs(Math.sin(left * 0.3)) * 8);
+                Sprite.oval(c, p, 0xfffb923c, u, (26 - jump) * u, 6 * u, (29 - jump) * u);
+                box(c, 0xfffb923c, 6, 26 - jump, 1, 3);
+            } else {
+                box(c, 0xffef4444, 2, 30 + s.t / 5 % 2, 2, 2);
+            }
+        } else if (act == 8) {
+            box(c, 0xff2e8b57, 21, 21, 1, 8);
+            box(c, 0xffff5c8a, 19, 18, 5, 3);
+            box(c, 0xffff5c8a, 20, 17, 3, 5);
+            box(c, 0xffffd23f, 21, 19, 1, 1);
         } else if (act == 4) {
             // the plate slides in, then the food gets smaller with every bite
             int gone = 150 - (s.actUntil - s.t);

@@ -13,6 +13,9 @@ final class Sprite {
     static boolean glasses;
     static int acc;
     static int style = 2;
+    static int body = 1;
+    static final float[] WIDTHS = {0.78f, 1f, 1.3f};
+    static final String[] BODIES = {"رفيع", "وسط", "تخين"};
     static final String[] STYLES = {"ناعم", "بكسل", "روش"};
     static final int[] HAIRS = {0xff4a2b1d, 0xff1b1b1b, 0xffd9a441, 0xffa23b12, 0xff6a3fb5};
     static int hair = HAIRS[0];
@@ -22,6 +25,7 @@ final class Sprite {
         glasses = s.getBoolean("glasses", false);
         acc = s.getInt("acc", 0);
         style = s.getInt("style", 2);
+        body = s.getInt("body", 1);
         hair = HAIRS[s.getInt("hair", 0) % HAIRS.length];
     }
 
@@ -177,6 +181,8 @@ final class Sprite {
     }
 
     static void draw(Canvas c, Paint p, float left, float top, float cell, int fit, int step) {
+        c.save();
+        c.scale(WIDTHS[body], 1, left + 8 * cell, top);
         if (style == 1) {
             pixel(c, p, left, top, cell, fit, step);
         } else {
@@ -203,5 +209,6 @@ final class Sprite {
                 box(c, p, 0xff222222, left, top, cell, gx + 3, 5, 1, 2);
             }
         }
+        c.restore();
     }
 }

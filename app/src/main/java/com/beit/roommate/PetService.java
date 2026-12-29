@@ -85,6 +85,9 @@ public class PetService extends Service {
 
     void daily() {
         if (t % 600 == 20) season = Season.now();
+        boolean ringing = ((AudioManager) getSystemService(AudioManager.class)).getMode() == AudioManager.MODE_RINGTONE;
+        if (ringing && !rang) say("أيوه يا عم، التليفون بيرن!", 50);
+        rang = ringing;
         if (quiet()) return;
         if (t % 50 == 0) {
             Intent b = registerReceiver(null, new IntentFilter("android.intent.action.BATTERY_CHANGED"));
@@ -108,9 +111,10 @@ public class PetService extends Service {
     static final String[] JOKES = {"بخيل وقع من البلكونة، قفل النور وهو نازل", "مدرس رياضة خلف ولدين، سماهم س و ص",
             "واحد بيسأل صاحبه: الساعة كام؟ قال له: لسه ماشترتهاش", "بخيل عزم صاحبه على شاي، قال له: هات السكر معاك",
             "مرة واحد نام على ودنه، صحي لقاها بتشتكي"};
-    static final String[] ACTS = {"هقرا شوية", "وقت الشاي", "تعالى يا قطة", "رايح الجيم", "ناكل لقمة", "هدندن شوية"};
+    static final String[] ACTS = {"هقرا شوية", "وقت الشاي", "تعالى يا قطة", "رايح الجيم", "ناكل لقمة", "هدندن شوية", "هطبخلك أكلة", "يلا نصطاد", "جبتلك وردة"};
 
     void startAct(int which) {
+        if (which == 7) prefs().edit().putInt("wins", prefs().getInt("wins", 0) + 1).apply();
         act = which;
         actUntil = t + 150;
         sleep = false;
@@ -178,12 +182,8 @@ public class PetService extends Service {
             PetService.this.care();
             PetService.this.daily();
             boolean busy = PetService.this.quiet() || PetService.this.t < PetService.this.prayUntil || PetService.this.t < PetService.this.actUntil || PetService.this.sad || (PetService.this.t < PetService.this.sceneUntil && PetService.this.scene < 2) || PetService.this.study != 0 || PetService.this.sleep || PetService.this.drag || PetService.this.t < PetService.this.koUntil || PetService.this.t < PetService.this.shootUntil || PetService.this.shootAt > 0;
-            if (!busy && PetService.this.t > PetService.this.sayUntil && !PetService.this.prefs().getBoolean("quiet", false) && Math.random() < 0.006d) {
-                String who = PetService.this.prefs().getString("name", "");
-                PetService.this.talk(PetService.this.nextLine() + (who.isEmpty() || Math.random() < 0.5 ? "" : " يا " + who));
-            }
             if (!busy && !PetService.this.music && PetService.this.t > PetService.this.danceUntil) {
-                if (Math.random() < 0.002d) {
+                if (Math.random() < 0.0d) {
                     PetService.this.danceUntil = PetService.this.t + 50;
                     PetService.this.talk("يلا نرقص");
                 }
@@ -373,6 +373,15 @@ public class PetService extends Service {
         sayUntil = t + ticks;
     }
 
+    int gapFrom;
+    int step;
+    boolean wantFly;
+    boolean rang;
+    static final String[] FLIRT = {"إيه القمر ده اللي ماسك الموبايل؟", "ضحكتك بتنور الشاشة", "هو الجمال ده طبيعي؟", "يا بخت الموبايل اللي في إيدك",
+            "بص لي تاني، نسيت كنت بقول إيه", "إنت سكر زيادة النهارده", "عيونك دي محتاجة رخصة", "أنا لو منك أعاكس المراية",
+            "يا واد يا تقيل", "الحلو بيتقل علينا ليه؟", "قلبي عمل طاخ لما فتحت الموبايل", "كفاية حلاوة، البطارية هتسيح"};
+
+    /** One thing at a time: the next one starts a few seconds after the last one has ended. */
     void care() {
         long now = System.currentTimeMillis();
         int city = prefs().getInt("city", 0);
@@ -383,11 +392,10 @@ public class PetService extends Service {
                 String key = Extras.day(0) + "_" + i;
                 if (minute >= times[i] && minute < times[i] + 5 && !key.equals(prefs().getString("prayed", ""))) {
                     prefs().edit().putString("prayed", key).apply();
-                    danceUntil = 0;
+                    danceUntil = sceneUntil = actUntil = answerAt = 0;
+                    sleep = false;
                     say("أذان " + Prayer.NAMES[i] + "، قوم صلي", 150);
                     prayUntil = t + 400;
-                    sceneUntil = actUntil = 0;
-                    sleep = false;
                 }
             }
         }
@@ -397,137 +405,65 @@ public class PetService extends Service {
             askUntil = t + 200;
         }
         if (t < askUntil) say("نكمل؟ دوس عليا", 1);
-        if (study != 0 || sleep) {
-            sad = false;
-            return;
-        }
-        long fed = prefs().getLong("fed", 0);
-        if (fed == 0) {
-            prefs().edit().putLong("fed", now).apply();
-            fed = now;
-        }
-        sad = false;
         long remindAt = prefs().getLong("remindAt", 0);
         if (remindAt != 0 && now >= remindAt) {
             prefs().edit().putLong("remindAt", 0).apply();
             say("افتكر: " + prefs().getString("remind", ""), 150);
         }
-        if (prefs().getBoolean("doit", false)) {
-            prefs().edit().putBoolean("doit", false).apply();
-            startAct((act + 1) % ACTS.length);
+        if (quiet()) {
+            sceneUntil = actUntil = danceUntil = answerAt = 0;
+            wantFly = false;
             return;
         }
-        java.util.Calendar date = java.util.Calendar.getInstance();
-        String today = date.get(java.util.Calendar.DAY_OF_MONTH) + "/" + (date.get(java.util.Calendar.MONTH) + 1);
-        if (today.equals(prefs().getString("bday", "")) && t % 900 == 30) {
-            say("كل سنة وأنت طيب، عيد ميلاد سعيد ♥", 60);
-            danceUntil = t + 150;
-            heartUntil = t + 60;
+        if (study != 0 || sleep || drag) return;
+        if (answerAt != 0 && t >= answerAt) {
+            answerAt = 0;
+            say("الإجابة: " + answer, 40);
+        }
+        boolean working = t < sayUntil || t < actUntil || t < sceneUntil || t < danceUntil || t < prayUntil || answerAt != 0 || wantFly || extras.fly != null;
+        if (working) {
+            gapFrom = t;
+            return;
+        }
+        if (prefs().getBoolean("fishNow", false)) {
+            prefs().edit().putBoolean("fishNow", false).apply();
+            startAct(7);
             return;
         }
         String news = prefs().getString("news", "");
         if (!news.isEmpty()) {
             prefs().edit().putString("news", "").apply();
-            say(news, 50);
-            danceUntil = t + 50;
+            say(news, 30);
             return;
         }
-        if (prefs().getBoolean("joke", false)) {
-            prefs().edit().putBoolean("joke", false).apply();
-            say(Talk.JOKES[next("joke_n") % Talk.JOKES.length], 70);
-            return;
-        }
-        if (quiet()) {
-            sceneUntil = actUntil = danceUntil = answerAt = 0;
-            return;
-        }
-        if (answerAt != 0 && t >= answerAt) {
-            answerAt = 0;
-            say("الإجابة: " + answer, 60);
-            return;
-        }
-        if (answerAt != 0 || t < sayUntil) return;
-        if (t >= nextRiddle) {
-            nextRiddle = t + 2200;
-            String[] r = Talk.RIDDLES[next("riddle_n") % Talk.RIDDLES.length];
-            answer = r[1];
-            answerAt = t + 150;
-            say("فزورة: " + r[0], 140);
-            return;
-        }
-        if (t >= nextAsk) {
-            nextAsk = t + 550;
-            say(Talk.ASK[next("ask_n") % Talk.ASK.length], 50);
-            return;
-        }
-        if (t % 3000 == 1500) {
-            say(AZKAR[(int) (Math.random() * AZKAR.length)], 60);
-            return;
-        }
-        if (t % 12000 == 11900) {
-            say("ريح عينك: بص بعيد 20 ثانية", 80);
-            return;
-        }
-        boolean free = t > actUntil && t > sceneUntil && t > danceUntil && t >= prayUntil;
-        if (free && t >= nextZikr) {
-            nextZikr = t + 900;
-            say(TASBEEH[zikr++ % TASBEEH.length], 50);
-            return;
-        }
-        boolean calm = !prefs().getBoolean("quiet", false);
-        if (free && calm && t >= nextJoke) {
-            nextJoke = t + 1800;
-            say(Talk.JOKES[next("joke_n") % Talk.JOKES.length], 70);
-            return;
-        }
-        if (free && calm && t >= nextDance) {
-            nextDance = t + 1200;
-            danceUntil = t + 240;
-            say("يلا نرقص!", 30);
-            return;
-        }
-        if (free && calm && t >= nextAct) {
-            nextAct = t + 500;
-            // food and gym come round every other time
-            int[] order = {4, 3, 0, 4, 3, 2, 1, 5};
-            int n = prefs().getInt("turn", 0);
-            prefs().edit().putInt("turn", n + 1).apply();
-            startAct(order[n % order.length]);
-            return;
-        }
-        int hr = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        if (t % 1200 == 600 && ((hr >= 6 && hr < 10) || (hr >= 16 && hr < 19))) {
-            say(hr < 10 ? "متنساش أذكار الصباح" : "متنساش أذكار المسا", 60);
-            return;
-        }
-        if (now - lastTouch > 3 * 3600000L && t % 900 == 450) {
-            say("وحشتني.. دوس عليا", 50);
-            return;
-        }
-        if (prefs().getLong(Extras.day(0), 0) >= 25 && t % 900 == 100) {
-            say("أنا فرحان بيك النهارده!", 50);
-            danceUntil = t + 60;
-            return;
-        }
-        boolean quiet = prefs().getBoolean("quiet", false);
-        int h24 = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        if (h24 != hour) {
-            hour = h24;
-            say(h24 < 5 ? "يلا ننام بقى" : h24 < 12 ? "صباح الخير" : h24 < 18 ? "نهارك سعيد" : "مساء الفل", 40);
-        } else if (prefs().getBoolean("water", true) && now - lastWater > 3600000L) {
-            lastWater = now;
-            say("اشرب مية يا صاحبي", 60);
-        } else if (t % 600 == 300) {
-            Intent b = registerReceiver(null, new IntentFilter("android.intent.action.BATTERY_CHANGED"));
-            if (b != null && b.getIntExtra("plugged", 0) == 0 && b.getIntExtra("level", 100) * 100 / b.getIntExtra("scale", 100) <= 20) {
-                say("اشحني، البطارية خلصانة", 50);
+        if (t - gapFrom < 15) return;
+        gapFrom = t;
+        java.util.Calendar date = java.util.Calendar.getInstance();
+        boolean birthday = (date.get(java.util.Calendar.DAY_OF_MONTH) + "/" + (date.get(java.util.Calendar.MONTH) + 1)).equals(prefs().getString("bday", ""));
+        String name = prefs().getString("name", "");
+        switch (step++ % 16) {
+            case 0: say(FLIRT[next("flirt_n") % FLIRT.length], 30); break;
+            case 1: startAct(6); break;
+            case 2: startAct(4); break;
+            case 3: say(nextLine() + (name.isEmpty() ? "" : " يا " + name), 30); break;
+            case 4: startAct(3); break;
+            case 5: say(Talk.JOKES[next("joke_n") % Talk.JOKES.length], 50); break;
+            case 6: startAct(7); break;
+            case 7: say(TASBEEH[zikr++ % TASBEEH.length], 30); break;
+            case 8: wantFly = true; break;
+            case 9: say(Talk.ASK[next("ask_n") % Talk.ASK.length], 30); break;
+            case 10: startAct(8); break;
+            case 11: danceUntil = t + 180; say(birthday ? "كل سنة وأنت طيب، عيد ميلاد سعيد ♥" : "يلا نرقص!", 30); break;
+            case 12: {
+                String[] r = Talk.RIDDLES[next("riddle_n") % Talk.RIDDLES.length];
+                answer = r[1];
+                answerAt = t + 80;
+                say("فزورة: " + r[0], 70);
+                break;
             }
-        } else if (sad && t % 300 == 0) {
-            say("جعان.. أكلني من التطبيق", 50);
-        } else if (!quiet && !sad && t > danceUntil && t > sceneUntil && Math.random() < 0.004d) {
-            scene = (int) (Math.random() * 4);
-            sceneUntil = t + 200;
-            say(new String[]{"تعالى نلعب كورة", "كوبايتين شاي وظبطنا", "صاحبي بيلعب مع القطة", "صاحبي بيقرا، هدوء"}[scene], 40);
+            case 13: startAct(next("act_n") % 3); break;
+            case 14: scene = next("scene_n") % 4; sceneUntil = t + 150; break;
+            default: startAct(5);
         }
     }
 
