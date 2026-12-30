@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
   void tabs(ScrollView scroll, View header) {
     String[] names = {"الرئيسية", "الشكل", "المذاكرة", "الألعاب", "الإعدادات"};
     String[] keys = {"شغّل|وقّفه", "لبسه|حجمه|ولد|الشعر|نضارة|إكسسوار|الشخصية|الجسم|قطة",
-        "ذاكر|المية|فكرني|ذاكرت|كوباية", "الكورة|يصطاد|الأوسمة"};
+        "ذاكر|المية|فكرني|ذاكرت|كوباية", "الكورة|يصطاد|الأوسمة|المفاجآت"};
     LinearLayout[] pages = new LinearLayout[5];
     LinearLayout[] open = new LinearLayout[5];
     for (int i = 0; i < 5; i++) { pages[i] = new LinearLayout(this); pages[i].setOrientation(LinearLayout.VERTICAL); }
@@ -255,6 +255,18 @@ public class MainActivity extends Activity {
       String n = petName.getText().toString().trim();
       SharedPreferences.Editor e = prefs().edit();
       say("اتسمى", n.isEmpty() ? e.remove("petName") : e.putString("petName", n));
+    });
+    button("🎁 صندوق المفاجآت", 0, () -> {
+      String[] gifts = {"ابتسامتك النهارده بمليون جنيه", "تحدي اليوم: كلم حد وحشك", "هديتك: ربع ساعة راحة من غير تأنيب ضمير",
+          "إنت أشطر مما تتخيل", "تحدي اليوم: اشرب 8 كوبايات مية", "حاجة حلوة جاية في الطريق", "تحدي اليوم: قول لأمك إنك بتحبها",
+          "هديتك: حضن كبير من صاحبك", "تحدي اليوم: رتب مكانك في 5 دقايق", "ربنا شايف تعبك وهيجبر بخاطرك"};
+      String today = Extras.day(0);
+      boolean opened = today.equals(prefs().getString("giftDay", ""));
+      int n = prefs().getInt("gift", -1) + (opened ? 0 : 1);
+      String gift = gifts[Math.floorMod(n, gifts.length)];
+      prefs().edit().putString("giftDay", today).putInt("gift", n).putString("news", gift).apply();
+      new android.app.AlertDialog.Builder(this).setTitle(opened ? "🎁 هدية النهارده" : "🎉 مبروك! هديتك")
+          .setMessage(gift + (opened ? "\n\nتعالى بكرة لهدية جديدة" : "")).setPositiveButton("تمام ♥", null).show();
     });
     button("⏹️ وقّفه", 0xff4a3a30, () -> { prefs().edit().putBoolean("on", false).apply(); stopService(new Intent(this, PetService.class)); });
     if (!prefs().getBoolean("welcomed", false)) {
