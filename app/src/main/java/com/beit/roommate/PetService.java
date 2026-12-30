@@ -85,6 +85,12 @@ public class PetService extends Service {
 
     void daily() {
         if (t % 600 == 20) season = Season.now();
+        boolean on = ((android.os.PowerManager) getSystemService(android.content.Context.POWER_SERVICE)).isInteractive();
+        if (on && !awake && !quiet()) {
+            say("أهلا! وحشتني", 40);
+            danceUntil = t + 40;
+        }
+        awake = on;
         boolean ringing = ((AudioManager) getSystemService(AudioManager.class)).getMode() == AudioManager.MODE_RINGTONE;
         if (ringing && !rang) say("أيوه يا عم، التليفون بيرن!", 50);
         rang = ringing;
@@ -111,7 +117,7 @@ public class PetService extends Service {
     static final String[] JOKES = {"بخيل وقع من البلكونة، قفل النور وهو نازل", "مدرس رياضة خلف ولدين، سماهم س و ص",
             "واحد بيسأل صاحبه: الساعة كام؟ قال له: لسه ماشترتهاش", "بخيل عزم صاحبه على شاي، قال له: هات السكر معاك",
             "مرة واحد نام على ودنه، صحي لقاها بتشتكي"};
-    static final String[] ACTS = {"هقرا شوية", "وقت الشاي", "تعالى يا قطة", "رايح الجيم", "ناكل لقمة", "هدندن شوية", "هطبخلك أكلة", "يلا نصطاد", "جبتلك وردة"};
+    static final String[] ACTS = {"هقرا شوية", "وقت الشاي", "تعالى يا قطة", "رايح الجيم", "ناكل لقمة", "هدندن شوية", "هطبخلك أكلة", "يلا نصطاد", "جبتلك وردة", "", "يا عم عبرني!"};
 
     void startAct(int which) {
         if (which == 7) prefs().edit().putInt("wins", prefs().getInt("wins", 0) + 1).apply();
@@ -376,6 +382,8 @@ public class PetService extends Service {
     int gapFrom;
     int step;
     boolean wantFly;
+    boolean awake = true;
+    static final String[] NAG = {"يا عم عبرني!", "خبط خبط.. حد هنا؟", "سايبني ليه؟ رد عليا", "هفضل أخبط لحد ما تعبرني", "إنت يا اللي ماسك الموبايل!", "طب بصة واحدة بس"};
     boolean rang;
     static final String[] FLIRT = {"إيه القمر ده اللي ماسك الموبايل؟", "ضحكتك بتنور الشاشة", "هو الجمال ده طبيعي؟", "يا بخت الموبايل اللي في إيدك",
             "بص لي تاني، نسيت كنت بقول إيه", "إنت سكر زيادة النهارده", "عيونك دي محتاجة رخصة", "أنا لو منك أعاكس المراية",
@@ -441,7 +449,17 @@ public class PetService extends Service {
         java.util.Calendar date = java.util.Calendar.getInstance();
         boolean birthday = (date.get(java.util.Calendar.DAY_OF_MONTH) + "/" + (date.get(java.util.Calendar.MONTH) + 1)).equals(prefs().getString("bday", ""));
         String name = prefs().getString("name", "");
-        switch (step++ % 16) {
+        switch (step++ % 19) {
+            case 16: startAct(10); say(NAG[next("nag_n") % NAG.length], 50); break;
+            case 17: startAct(9); extras.play.start(); break;
+            case 18: {
+                boolean dog = prefs().getBoolean("dog", false);
+                String pet = extras.play.name();
+                String[] lines = dog ? new String[]{"اقعد يا " + pet, "هات إيدك يا " + pet, pet + "، مين كلب شاطر؟", "ماتهوهوش يا " + pet}
+                        : new String[]{"يا " + pet + "، يا دلوعة", "تعالي في حضني يا " + pet, pet + "، بطلي خربشة"};
+                say(lines[next("pet_n") % lines.length], 35);
+                break;
+            }
             case 0: say(FLIRT[next("flirt_n") % FLIRT.length], 30); break;
             case 1: startAct(6); break;
             case 2: startAct(4); break;
@@ -717,7 +735,9 @@ public class PetService extends Service {
                     }
                     c.clipRect(0, 0, this.px * 28, this.px * (y + (Sprite.girl ? 20 : 16)));
                 }
+                Sprite.noArms = !dance && this.t < this.actUntil && this.act == 3;
                 Sprite.draw(c, this.paint, this.px * x, this.px * y, this.px, fit2, (((Math.abs(this.gx - this.lp.x) > this.px * 2 || Math.abs(this.gy - this.lp.y) > this.px * 2) ? 1 : i2) != 0 || this.drag || dance) ? f : i2);
+                Sprite.noArms = false;
                 c.restore();
                 if (dance) {
                     Dance.draw(c, this.paint, this.px, x, y, this.t);

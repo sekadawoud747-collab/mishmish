@@ -191,7 +191,10 @@ final class Extras {
         }
     }
 
+    PetPlay play;
+
     void tick() {
+        if (play == null) play = new PetPlay(s);
         butterfly();
         bubble();
         cat.setVisibility(s.quiet() ? View.GONE : View.VISIBLE);
@@ -214,7 +217,17 @@ final class Extras {
         cl.x += (tx - cl.x) / 8;
         cl.y += (ty - cl.y) / 8;
         s.wm.updateViewLayout(cat, cl);
+        play.tick(cl);
+        s.wm.updateViewLayout(cat, cl);
         cat.invalidate();
+        if (s.act == 10 && s.t < s.actUntil) {
+            // walk to the middle of the screen to knock on the glass
+            s.lp.x += (s.sw / 2 - s.px * 14 - s.lp.x) / 5;
+            s.lp.y += (s.sh / 3 - s.lp.y) / 5;
+            s.gx = s.lp.x;
+            s.gy = s.lp.y;
+            s.wm.updateViewLayout(s.pet, s.lp);
+        }
         if (s.prefs().getBoolean("ball", false) && ball == null && s.study == 0) addBall();
         if (ball != null && thrown && Math.abs(vx) <= 1 && Math.abs(vy) <= 1 && Math.abs(s.gx - s.lp.x) <= s.px * 2 && Math.abs(s.gy - s.lp.y) <= s.px * 2) {
             removeBall();
@@ -288,6 +301,7 @@ final class Extras {
 
     void remove() {
         removeBall();
+        if (play != null) play.remove();
         if (fly != null) s.wm.removeView(fly);
         if (bubble != null) s.wm.removeView(bubble);
         s.wm.removeView(cat);
@@ -296,7 +310,16 @@ final class Extras {
     /** What the character holds while doing something on its own. */
     void prop(Canvas c, int act) {
         int beat = s.t / 3 % 3;
-        if (act == 0) {
+        if (act == 10) {
+            float u = s.px;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(u * .6f);
+            p.setColor(0xffa9825a);
+            for (int k = 0; k < 3; k++) c.drawCircle(22 * u, 22 * u, (1 + (s.t + k * 3) % 9) * u * .7f, p);
+            p.setStyle(Paint.Style.FILL);
+            int hit = s.t % 4 < 2 ? 1 : 0;
+            box(c, 0xffffd0a6, 20 - hit, 20 - hit, 4 + hit * 2, 4 + hit * 2);
+        } else if (act == 0) {
             box(c, 0xffa23b12, 8, 23, 12, 7);
             box(c, 0xffffffff, 9, 24, 10, 5);
             box(c, 0xffa23b12, 14, 23, 1, 7);
@@ -308,22 +331,27 @@ final class Extras {
             int hop = (int) (Math.abs(Math.sin(s.t * 0.5)) * 8);
             box(c, 0xffff3b6b, 20 + (int) (Math.sin(s.t * 0.25) * 4), 30 - hop, 3, 3);
         } else if (act == 3) {
-            // both arms push the barbell up and down
-            int up = (int) (Math.abs(Math.sin(s.t * 0.45)) * 13);
-            int bar = 24 - up;
-            p.setColor(0xfff2c7a0);
-            p.setStrokeWidth(s.px * 1.8f);
+            // dumbbell curls: the elbows stay by the sides, only the forearms move
+            float u = s.px, w = Sprite.WIDTHS[Sprite.body];
+            float a = 0.2f + (float) Math.abs(Math.sin(s.t * 0.25)) * 2.5f;
+            int shirt = Sprite.SHIRTS[s.prefs().getInt("fit", 0) % Sprite.SHIRTS.length];
+            p.setAntiAlias(true);
             p.setStrokeCap(Paint.Cap.ROUND);
-            float u = s.px;
             for (int side = -1; side <= 1; side += 2) {
-                float shoulder = 14 + side * 5, elbow = 14 + side * (9 - up * 0.2f), hand = 14 + side * 7;
-                c.drawLine(shoulder * u, 23 * u, elbow * u, (26 - up * 0.55f) * u, p);
-                c.drawLine(elbow * u, (26 - up * 0.55f) * u, hand * u, bar * u, p);
+                float sx = 14 + side * 4.8f * w, ex = 14 + side * 6.6f * w, ey = 26.5f;
+                float hx = ex + side * (float) Math.sin(a) * 1.6f, hy = ey + (float) Math.cos(a) * 3.8f;
+                p.setStrokeWidth(2.6f * u);
+                p.setColor(shirt);
+                c.drawLine(sx * u, 22.5f * u, ex * u, ey * u, p);
+                p.setStrokeWidth(1.7f * u);
+                p.setColor(0xffffd0a6);
+                c.drawLine(ex * u, ey * u, hx * u, hy * u, p);
+                c.drawCircle(hx * u, hy * u, 1.1f * u, p);
+                Sprite.round(c, p, 0xff1b1b1b, (hx - 2.4f) * u, (hy - 1.3f) * u, (hx - 1.2f) * u, (hy + 1.3f) * u, .4f * u);
+                Sprite.round(c, p, 0xff1b1b1b, (hx + 1.2f) * u, (hy - 1.3f) * u, (hx + 2.4f) * u, (hy + 1.3f) * u, .4f * u);
+                Sprite.round(c, p, 0xff9ca3af, (hx - 1.3f) * u, (hy - .35f) * u, (hx + 1.3f) * u, (hy + .35f) * u, .2f * u);
             }
-            box(c, 0xff9ca3af, 2, bar, 24, 1);
-            box(c, 0xff1b1b1b, 1, bar - 2, 3, 5);
-            box(c, 0xff1b1b1b, 24, bar - 2, 3, 5);
-            if (up > 11) box(c, 0xff7dd3fc, 22, 12, 1, 2);
+            p.setAntiAlias(false);
         } else if (act == 6) {
             // chef hat, stove, flame and a pan that tosses the food
             int toss = (int) (Math.abs(Math.sin(s.t * 0.5)) * 6);
@@ -373,7 +401,7 @@ final class Extras {
                 box(c, 0xffd9a441, 13, 20, 2, 2);
                 box(c, 0xfff2c7a0, 15, 21, 2, 3);
             }
-        } else {
+        } else if (act == 5) {
             box(c, 0xff8d5a2b, 9, 23, 8, 7);
             box(c, 0xff2b1a10, 12, 25, 2, 2);
             box(c, 0xff8d5a2b, 17, 22, 7, 2);

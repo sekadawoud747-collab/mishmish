@@ -32,9 +32,10 @@ final class Icon extends View {
         "c 12 15 4;c 6 10 2;c 10 6 2;c 14 6 2;c 18 10 2",
         "c 12 8 5;p 4 21 6 16 12 14 18 16 20 21;p 8 7 16 7",
         "c 12 5 3;p 12 8 12 16;p 6 11 18 11;p 12 16 8 22;p 12 16 16 22",
+        "p 3 12 12 3 21 3 21 12 12 21 3 12;c 17 7 1.5",
         "p 7 7 17 7 17 17 7 17 7 7"
     };
-    static final int[] COLORS = {0xffa9825a, 0xff8b6240, 0xffb8946a, 0xff6f4a30};
+    static final int[] COLORS = {0xffa9825a, 0xff8b6240, 0xffb8946a, 0xff6f4a30, 0xff9c7248};
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     final int i;
 
@@ -46,15 +47,15 @@ final class Icon extends View {
     @Override protected void onDraw(Canvas c) {
         float s = getWidth(), r = s * 0.3f;
         int color = COLORS[i % COLORS.length];
-        int dark = 0xff000000 | ((color >> 1) & 0x7f7f7f);
-        RectF box = new RectF(0, 0, s, s);
+        RectF box = new RectF(1, 1, s - 1, s - 1);
         p.setStyle(Paint.Style.FILL);
-        p.setShader(new LinearGradient(0, 0, s, s, color, dark, Shader.TileMode.CLAMP));
+        p.setColor(0xfff6e9d4);
         c.drawRoundRect(box, r, r, p);
-        p.setShader(new LinearGradient(0, 0, 0, s * 0.55f, 0x66ffffff, 0x00ffffff, Shader.TileMode.CLAMP));
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(s * 0.03f);
+        p.setColor(color & 0x66ffffff);
         c.drawRoundRect(box, r, r, p);
-        p.setShader(null);
-        p.setColor(0xfffbf3e6);
+        p.setColor(color);
         p.setStyle(Paint.Style.STROKE);
         p.setStrokeWidth(1.8f);
         p.setStrokeCap(Paint.Cap.ROUND);
@@ -79,7 +80,7 @@ final class Icon extends View {
         if (t < 1) {
             float x = -s + t * 3 * s;
             p.setStyle(Paint.Style.FILL);
-            p.setShader(new LinearGradient(x, 0, x + s * 0.5f, s * 0.25f, new int[]{0, 0x99ffffff, 0}, null, Shader.TileMode.CLAMP));
+            p.setShader(new LinearGradient(x, 0, x + s * 0.5f, s * 0.25f, new int[]{0, 0x44ffffff, 0}, null, Shader.TileMode.CLAMP));
             c.drawRoundRect(box, r, r, p);
             p.setShader(null);
         }

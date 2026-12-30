@@ -14,6 +14,7 @@ final class Sprite {
     static int acc;
     static int style = 2;
     static int body = 1;
+    static boolean noArms;
     static final float[] WIDTHS = {0.78f, 1f, 1.3f};
     static final String[] BODIES = {"رفيع", "وسط", "تخين"};
     static final String[] STYLES = {"ناعم", "بكسل", "روش"};
@@ -26,6 +27,7 @@ final class Sprite {
         acc = s.getInt("acc", 0);
         style = s.getInt("style", 2);
         body = s.getInt("body", 1);
+        Fem.dog = s.getBoolean("dog", false);
         hair = HAIRS[s.getInt("hair", 0) % HAIRS.length];
     }
 
@@ -88,10 +90,12 @@ final class Sprite {
             round(c, p, 0xffe4572e, x0, y0 + 1.4f, x0 + 6.2f, y0 + 2, .3f);
         }
         // loose open jacket over a t-shirt
-        round(c, p, shade, .8f, 10.4f, 4.2f, 15.8f, 1.6f);
-        round(c, p, shade, 11.8f, 10.4f, 15.2f, 15.8f, 1.6f);
-        oval(c, p, skin, 1.2f, 15, 3.6f, 17.2f);
-        oval(c, p, skin, 12.4f, 15, 14.8f, 17.2f);
+        if (!noArms) {
+            round(c, p, shade, .8f, 10.4f, 4.2f, 15.8f, 1.6f);
+            round(c, p, shade, 11.8f, 10.4f, 15.2f, 15.8f, 1.6f);
+            oval(c, p, skin, 1.2f, 15, 3.6f, 17.2f);
+            oval(c, p, skin, 12.4f, 15, 14.8f, 17.2f);
+        }
         round(c, p, 0xff222831, 4.4f, 9.8f, 11.6f, 16, 1);
         round(c, p, shirt, 2.8f, 9.6f, 6.6f, 16.8f, 1.6f);
         round(c, p, shirt, 9.4f, 9.6f, 13.2f, 16.8f, 1.6f);
@@ -130,6 +134,7 @@ final class Sprite {
         for (int y = 0; y < 22; y++) {
             String line = y < 16 ? BODY[y] : LEGS[step][y - 16];
             for (int x = 0; x < 16; x++) {
+                if (noArms && y >= 10 && y < 18 && (x < 4 || x > 11)) continue;
                 int color;
                 switch (line.charAt(x)) {
                     case 'B': color = -723724; break;

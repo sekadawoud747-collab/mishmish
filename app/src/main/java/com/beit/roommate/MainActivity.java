@@ -15,6 +15,91 @@ public class MainActivity extends Activity {
   SharedPreferences prefs() { return getSharedPreferences("pet", MODE_PRIVATE); }
 
   LinearLayout row;
+
+  /** A card whose golden rim breathes. */
+  GradientDrawable glow(View card) {
+    GradientDrawable g = glass();
+    android.animation.ValueAnimator a = android.animation.ValueAnimator.ofArgb(0xffead9bd, 0xffffb340);
+    a.setDuration(900); a.setRepeatMode(android.animation.ValueAnimator.REVERSE); a.setRepeatCount(-1);
+    a.setStartDelay(icons * 120L);
+    a.addUpdateListener(v -> { if (card.isShown()) g.setStroke(dp(2), (Integer) v.getAnimatedValue()); });
+    a.start();
+    if (Build.VERSION.SDK_INT >= 28) { card.setOutlineSpotShadowColor(0xffd98e2b); card.setOutlineAmbientShadowColor(0xffd98e2b); }
+    return g;
+  }
+
+  GradientDrawable glass() {
+    GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xffffffff, 0xfffff9ef});
+    g.setCornerRadius(dp(24)); g.setStroke(dp(1), 0xffe6d3b5); return g;
+  }
+
+  GradientDrawable accent() {
+    GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0xffd9b07a, 0xffa9825a, 0xff6f4a30});
+    g.setCornerRadius(dp(18)); return g;
+  }
+
+  /** Splits the cards into pages and adds the floating bar at the bottom, like the delivery app. */
+  void tabs(ScrollView scroll, View header) {
+    String[] names = {"الرئيسية", "الشكل", "المذاكرة", "الألعاب", "الإعدادات"};
+    String[] keys = {"شغّل|وقّفه", "لبسه|حجمه|ولد|الشعر|نضارة|إكسسوار|الشخصية|الجسم|قطة",
+        "ذاكر|المية|فكرني|ذاكرت|كوباية", "الكورة|يصطاد|الأوسمة"};
+    LinearLayout[] pages = new LinearLayout[5];
+    LinearLayout[] open = new LinearLayout[5];
+    for (int i = 0; i < 5; i++) { pages[i] = new LinearLayout(this); pages[i].setOrientation(LinearLayout.VERTICAL); }
+    java.util.List<View> all = new java.util.ArrayList<>(), inputs = new java.util.ArrayList<>();
+    for (int i = 0; i < box.getChildCount(); i++) all.add(box.getChildAt(i));
+    box.removeAllViews();
+    box.addView(header);
+    View credit = null;
+    for (View v : all) {
+      if (v == header) continue;
+      if (v instanceof EditText) { inputs.add(v); continue; }
+      if (!"row".equals(v.getTag())) { if (v instanceof TextView && ((TextView) v).getText().toString().startsWith("Developed")) credit = v; continue; }
+      LinearLayout old = (LinearLayout) v;
+      while (old.getChildCount() > 0) {
+        View card = old.getChildAt(0); old.removeViewAt(0);
+        int tab = 4;
+        for (int k = 3; k >= 0; k--) for (String key : keys[k].split("\\|")) if (String.valueOf(card.getTag()).contains(key)) tab = k;
+        if (!inputs.isEmpty()) { for (View e : inputs) pages[tab].addView(e); inputs.clear(); open[tab] = null; }
+        if (open[tab] == null || open[tab].getChildCount() == 2) {
+          open[tab] = new LinearLayout(this); open[tab].setWeightSum(2); pages[tab].addView(open[tab], new LinearLayout.LayoutParams(-1, -2));
+        }
+        open[tab].addView(card);
+      }
+    }
+    if (credit != null) pages[4].addView(credit);
+    for (LinearLayout page : pages) box.addView(page);
+
+    LinearLayout bar = new LinearLayout(this); bar.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+    bar.setBackground(glass()); bar.setPadding(dp(6), dp(8), dp(6), dp(8));
+    TextView[] buttons = new TextView[5];
+    java.util.function.IntConsumer show = n -> {
+      for (int i = 0; i < 5; i++) {
+        pages[i].setVisibility(i == n ? View.VISIBLE : View.GONE);
+        buttons[i].setBackground(i == n ? accent() : null);
+        buttons[i].setTextColor(i == n ? 0xffffffff : 0xff8b6240);
+      }
+      header.setVisibility(n == 0 || n == 1 ? View.VISIBLE : View.GONE);
+      scroll.scrollTo(0, 0);
+    };
+    for (int i = 0; i < 5; i++) {
+      final int n = i;
+      buttons[i] = new TextView(this); buttons[i].setText(names[i]); buttons[i].setTextSize(12);
+      buttons[i].setTypeface(Typeface.DEFAULT_BOLD); buttons[i].setGravity(Gravity.CENTER);
+      buttons[i].setOnClickListener(v -> show.accept(n));
+      bar.addView(buttons[i], new LinearLayout.LayoutParams(0, dp(48), 1));
+    }
+    LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(0xfffbf3e6);
+    ((android.view.ViewGroup) scroll.getParent()).removeView(scroll);
+    root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+    LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-1, -2); bp.setMargins(dp(10), dp(6), dp(10), dp(10));
+    root.addView(bar, bp);
+    setContentView(root);
+    getWindow().setStatusBarColor(0xfffbf3e6);
+    getWindow().setNavigationBarColor(0xfffbf3e6);
+    getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+    show.accept(0);
+  }
   int icons;
 
   GradientDrawable shape(int color) {
@@ -24,13 +109,13 @@ public class MainActivity extends Activity {
   /** A white card, two per row: the emoji on top and the label under it. */
   void button(String text, int color, Runnable r) {
     if (row == null || row.getChildCount() == 2) {
-      row = new LinearLayout(this); row.setWeightSum(2);
+      row = new LinearLayout(this); row.setWeightSum(2); row.setTag("row");
       box.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
     int cut = text.indexOf(' ');
     LinearLayout card = new LinearLayout(this); card.setOrientation(LinearLayout.VERTICAL);
-    card.setGravity(Gravity.CENTER_HORIZONTAL); card.setBackground(shape(Color.WHITE));
-    card.setElevation(dp(5)); card.setPadding(dp(8), dp(16), dp(8), dp(14)); card.setMinimumHeight(dp(128));
+    card.setGravity(Gravity.CENTER_HORIZONTAL); card.setBackground(glow(card)); card.setTag(text.substring(cut + 1));
+    card.setElevation(dp(9)); card.setPadding(dp(8), dp(16), dp(8), dp(14)); card.setMinimumHeight(dp(128));
     card.addView(new Icon(this, icons++), new LinearLayout.LayoutParams(dp(58), dp(58)));
     TextView label = new TextView(this); label.setText(text.substring(cut + 1)); label.setTextSize(15); label.setTextColor(0xff3d2415);
     label.setTypeface(Typeface.DEFAULT_BOLD); label.setGravity(Gravity.CENTER); label.setPadding(0, dp(10), 0, 0);
@@ -50,7 +135,7 @@ public class MainActivity extends Activity {
   @Override protected void onCreate(Bundle s) {
     super.onCreate(s);
     box = new LinearLayout(this); box.setOrientation(LinearLayout.VERTICAL); box.setPadding(dp(12), dp(12), dp(12), dp(32)); box.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-    ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(0xfffbf3e6); scroll.setFillViewport(true); scroll.addView(box);
+    ScrollView scroll = new ScrollView(this); scroll.setBackground(new Backdrop()); scroll.setFillViewport(true); scroll.addView(box);
     setContentView(scroll);
     TextView title = new TextView(this); title.setText("صاحبي"); title.setTextSize(32); title.setTextColor(0xfff3e6d3); title.setGravity(Gravity.CENTER);
     LinearLayout header = new LinearLayout(this); header.setOrientation(LinearLayout.VERTICAL);
@@ -163,8 +248,33 @@ public class MainActivity extends Activity {
       say("الجسم: " + Sprite.BODIES[n], prefs().edit().putInt("body", n));
       preview.invalidate();
     });
+    section("اسم صاحبك الأليف");
+    EditText petName = new EditText(this);
+    petName.setHint("سمي الكلب أو القطة"); petName.setText(prefs().getString("petName", "")); petName.setTextColor(0xff3d2415); petName.setHintTextColor(Color.GRAY); box.addView(petName);
+    button("🏷 احفظ الاسم", 0, () -> {
+      String n = petName.getText().toString().trim();
+      SharedPreferences.Editor e = prefs().edit();
+      say("اتسمى", n.isEmpty() ? e.remove("petName") : e.putString("petName", n));
+    });
     button("⏹️ وقّفه", 0xff4a3a30, () -> { prefs().edit().putBoolean("on", false).apply(); stopService(new Intent(this, PetService.class)); });
+    if (!prefs().getBoolean("welcomed", false)) {
+      EditText who = new EditText(this);
+      who.setHint("اسمك إيه؟");
+      android.content.DialogInterface.OnClickListener done = (d, which) -> {
+        prefs().edit().putBoolean("welcomed", true).putBoolean("girl", which == android.content.DialogInterface.BUTTON_NEGATIVE)
+            .putString("name", who.getText().toString().trim())
+            .putString("news", "أهلا بيك! أنا صاحبك الجديد ♥").apply();
+        preview.invalidate();
+      };
+      new android.app.AlertDialog.Builder(this).setTitle("🎁 جالك صاحب جديد!")
+          .setMessage("اكتب اسمك واختار، وبعدين دوس «شغّل صاحبي» واسمح له يظهر فوق التطبيقات.")
+          .setView(who).setCancelable(false)
+          .setPositiveButton("أنا ولد", done).setNegativeButton("أنا بنت", done).show();
+    }
     TextView dev = new TextView(this); dev.setText("Developed by Dawoud"); dev.setGravity(Gravity.CENTER); dev.setTextColor(0xffa9825a); dev.setPadding(0, dp(24), 0, dp(8)); box.addView(dev);
+    View line = new View(this); line.setBackground(accent());
+    header.addView(line, new LinearLayout.LayoutParams(-1, dp(3)));
+    tabs(scroll, header);
   }
 
   void say(String msg, SharedPreferences.Editor e) { e.apply(); Toast.makeText(this, msg, Toast.LENGTH_SHORT).show(); }
